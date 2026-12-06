@@ -3,14 +3,3 @@
 一個純前端的大學課表網頁：拖曳新增課程、右鍵編輯、拖進碎紙機刪除、復原、學分計算、分享碼與課表圖片。
 資料只存在使用者自己的瀏覽器（localStorage），不需要伺服器。
 
-## 用 GitHub Pages 上架
-
-1. 到 GitHub 建一個新的 repository（例如 `timetable`），設成 Public。
-2. 上傳這個資料夾裡的 `index.html`（和這份 README）。
-3. 到 repo 的 Settings → Pages，Source 選 `Deploy from a branch`，Branch 選 `main`、資料夾 `/ (root)`，按 Save。
-4. 等一兩分鐘，網址會是 `https://你的帳號.github.io/timetable/`。
-
-## 讓 Google 找得到
-
-1. 到 Google Search Console 新增資源，填上面的網址並驗證（可用 HTML 檔案驗證，把 Google 給的檔案一起上傳到 repo）。
-2. 在「網址審查」貼上網址，按「要求建立索引」。
