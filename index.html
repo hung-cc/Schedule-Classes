@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的課表</title>
+<title>大家排課表</title>
+<meta name="description" content="大家排課表：免費的大學線上排課表工具。拖曳就能排課、自動計算學分、一鍵分享課表圖片與分享碼，資料存在自己的瀏覽器。">
+<meta name="keywords" content="大家排課表,排課表,課表,線上課表,大學課表,排課,北科課表">
+<meta property="og:title" content="大家排課表">
+<meta property="og:description" content="拖曳就能排課、自動算學分、一鍵分享課表。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dajiapaikebiao.vercel.app/">
+<link rel="canonical" href="https://dajiapaikebiao.vercel.app/">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='10' y='12' width='20' height='18' rx='4' fill='%23b9a0c2'/%3E%3Crect x='34' y='12' width='20' height='30' rx='4' fill='%239fbbe0'/%3E%3Crect x='10' y='34' width='20' height='18' rx='4' fill='%23a4c6a1'/%3E%3Crect x='34' y='46' width='20' height='6' rx='3' fill='%23e0b277'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
@@ -13,7 +22,7 @@
    PICTURE: the grid itself, plus a drawn shredder and collection box
    COLOUR and TYPE: near-black ground, pastel course cards, Noto Sans TC
    LAYOUT: grid left, machine sticky right; on phones the machine floats bottom-right */
-:root{color-scheme:dark;--bg:#101216;--panel:#171a20;--line:#272b33;--ink:#e9ebef;--mut:#8c93a0;--acc:#9cb8ff;--warn:#f0b36a}
+:root{color-scheme:dark;--bg:#000;--panel:#121418;--line:#22262d;--ink:#e9ebef;--mut:#8c93a0;--acc:#9cb8ff;--warn:#f0b36a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -124,7 +133,7 @@ button{font:inherit;color:inherit}
 .bpop .brow{display:flex;gap:6px}.bpop .btn{min-height:36px;padding:0 10px;font-size:14px}
 @media (max-width:760px){
   .wrap{display:block;padding-bottom:180px}
-  .machine{position:fixed;top:auto;right:6px;bottom:6px;z-index:40;transform:scale(.5);transform-origin:bottom right;background:rgba(16,18,22,.9);border:1px solid #2c313a;border-radius:24px;padding:14px 8px 18px}
+  .machine{position:fixed;top:auto;right:6px;bottom:6px;z-index:40;transform:scale(.5);transform-origin:bottom right;background:rgba(0,0,0,.92);border:1px solid #2c313a;border-radius:24px;padding:14px 8px 18px}
   .tt{grid-template-columns:44px repeat(5,minmax(0,1fr));column-gap:3px}
   .card b{font-size:12px}.card span{font-size:10.5px}
   .top h1{font-size:26px}
@@ -229,7 +238,7 @@ button{font:inherit;color:inherit}
 
 <style>
 .share{width:min(560px,100%)}
-.shimg{width:100%;border-radius:10px;border:1px solid #30353f;background:#101216;display:block;-webkit-touch-callout:default}
+.shimg{width:100%;border-radius:10px;border:1px solid #30353f;background:#000;display:block;-webkit-touch-callout:default}
 .note{font-size:13px;color:var(--mut);margin:0}
 .share textarea{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;padding:8px 10px;width:100%;resize:vertical;min-height:64px}
 .share h3{margin:6px 0 0;font-size:15px;font-weight:500}
@@ -295,7 +304,7 @@ const credOf=c=>typeof c.cred==='number'?c.cred:hours(c);
 const credits=()=>Math.round(st.courses.reduce((n,c)=>n+credOf(c),0)*10)/10;
 const termText=t=>{const m=/^(\d+)-(\d)$/.exec(t);return m?`${m[1]} 學年度第 ${m[2]} 學期`:t};
 function renderHead(){const t=st.title;$('#hTitle').textContent=t.term?`${t.term} 課表`:'我的課表';$('#hSub').textContent=[t.cls,termText(t.term)].filter(Boolean).join(' · ');
- $('#cred').innerHTML=`<b>${credits()}</b>學分`;document.title=t.term?`${t.term} 課表`:'我的課表'}
+ $('#cred').innerHTML=`<b>${credits()}</b>學分`;document.title='大家排課表'}
 const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#a3b5c6';
 const nid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -512,7 +521,7 @@ async function snap(){try{await document.fonts.ready}catch(e){}
  const F=(w,s)=>`${w} ${s}px "Noto Sans TC",system-ui,sans-serif`;
  const rr=(a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
  const wrap=(t,mw)=>{const out=[];let cur='';for(const ch of t){if(cur&&x.measureText(cur+ch).width>mw){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);return out};
- x.fillStyle='#101216';x.fillRect(0,0,W,H);x.textAlign='left';x.textBaseline='alphabetic';
+ x.fillStyle='#000';x.fillRect(0,0,W,H);x.textAlign='left';x.textBaseline='alphabetic';
  const ttl=st.title.term?`${st.title.term} 課表`:'我的課表';x.font=F(700,32);x.fillStyle='#e9ebef';x.fillText(ttl,24,54);
  const tw=x.measureText(ttl).width,ct=`${credits()} 學分`;x.font=F(500,16);const pw=x.measureText(ct).width+26;
  x.fillStyle='rgba(156,184,255,.16)';rr(24+tw+14,30,pw,30,15);x.fill();x.fillStyle='#9cb8ff';x.fillText(ct,24+tw+27,51);
