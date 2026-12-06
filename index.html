@@ -113,6 +113,7 @@ button{font:inherit;color:inherit}
 .bin .shred{will-change:translate,rotate}
 .bin .shred.pick{filter:brightness(1.2) drop-shadow(0 0 3px rgba(255,255,255,.55))}
 .bin{cursor:pointer}
+.binname{width:184px;min-height:22px;margin-top:8px;text-align:center;font-size:14px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
 .bpop{position:fixed;z-index:70;background:#1f232b;border:1px solid #363c47;border-radius:12px;padding:10px 12px;display:grid;gap:8px;min-width:190px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .bpop[hidden]{display:none}
 .bpop b{font-size:14px;font-weight:500}.bpop small{font-size:12px;color:var(--mut)}
@@ -132,6 +133,7 @@ button{font:inherit;color:inherit}
       <div class="grill" id="grill"></div>
     </div>
     <div class="bin" id="bin"><span class="binlbl">碎紙收集箱</span></div>
+    <div class="binname" id="binname" aria-live="polite"></div>
   </aside>
   <div class="bpop" id="bpop" hidden><b id="bpName"></b><small id="bpInfo"></small><div class="brow"><button class="btn pri" id="bpRestore"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>還原</button><button class="btn" id="bpToss"><i class="ti ti-trash-x" aria-hidden="true"></i>丟掉</button></div></div>
 </main>
@@ -362,9 +364,10 @@ async function unshred(en){
 
 async function doUndo(){
  if(busy)return;const en=undo.pop();if(!en){toast('沒有可以復原的步驟');return}
- if(en.t==='add'){const el=cardEl(en.id);st.courses=st.courses.filter(c=>c.id!==en.id);save();
+ const restoreOthers=()=>(en.others||[]).forEach(o=>{const c=st.courses.find(x=>x.id===o.id);if(c)c.color=o.color});
+ if(en.t==='add'){const el=cardEl(en.id);st.courses=st.courses.filter(c=>c.id!==en.id);restoreOthers();save();
   if(el)await el.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.8)'}],{duration:200,fill:'forwards'}).finished;renderCards();toast('已復原：新增課程')}
- else if(en.t==='edit'){const i=st.courses.findIndex(c=>c.id===en.before.id);if(i>=0)st.courses[i]=en.before;else st.courses.push(en.before);save();renderCards();pop(cardEl(en.before.id));toast('已復原：編輯')}
+ else if(en.t==='edit'){const i=st.courses.findIndex(c=>c.id===en.before.id);if(i>=0)st.courses[i]=en.before;else st.courses.push(en.before);restoreOthers();save();renderCards();pop(cardEl(en.before.id));toast('已復原：編輯')}
  else if(en.t==='shred'){await unshred(en)}
  else if(en.t==='reset'){st=en.before;save();renderCards();renderBin();toast(en.msg||'已復原：重設')}
  else if(en.t==='discard'){st.bin.push(en.entry);save();renderBin();toast('已復原：丟掉的碎紙片')}
@@ -376,28 +379,31 @@ fd.innerHTML=DAYS.map((d,i)=>`<option value="${i}">週${d}</option>`).join('');
 fs.innerHTML=P.map((p,i)=>`<option value="${i}">第${p[0]}節 ${p[1]}</option>`).join('');
 fx.innerHTML=P.map((p,i)=>`<option value="${i}">第${p[0]}節 ~${p[2]}</option>`).join('');
 sws.innerHTML=PAL.map(c=>`<button type="button" class="sw" data-c="${c}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')+'<input type="color" id="fc" aria-label="自訂顏色">';
-const fc=$('#fc'),fun=$('#fun'),fcred=$('#fcred');let mctx=null,credTouched=false;
+const fc=$('#fc'),fun=$('#fun'),fcred=$('#fcred');let mctx=null,credTouched=false,colorTouched=false;
+const sameName=(name,id)=>st.courses.filter(c=>c.id!==id&&c.name.trim()===name.trim());
 const autoCred=()=>{if(credTouched)return;const a=+fs.value,b=+fx.value;fcred.value=fun.checked?1:Math.abs(b-a)+1};
 fcred.addEventListener('input',()=>credTouched=true);fs.addEventListener('change',autoCred);fx.addEventListener('change',autoCred);
 fun.addEventListener('change',()=>{$('#frow').classList.toggle('dim',fun.checked);autoCred()});
 const setColor=c=>{fc.value=col(c);sws.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===fc.value.toLowerCase()))};
-sws.addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)});
-fc.addEventListener('input',()=>setColor(fc.value));
+sws.addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){colorTouched=true;setColor(b.dataset.c)}});
+fc.addEventListener('input',()=>{colorTouched=true;setColor(fc.value)});
 function openModal(mode,c){mctx={mode,id:c.id};$('#mt').textContent=mode==='add'?'新增課程':'編輯課程';
  const un=!timed(c);fn.value=c.name||'';ft.value=c.teacher||'';fr.value=c.room||'';fd.value=c.d??0;fs.value=c.s??0;fx.value=c.e??0;fe.textContent='';
  fun.checked=un;$('#frow').classList.toggle('dim',un);
  const auto=un?1:hours(c);fcred.value=typeof c.cred==='number'?c.cred:auto;credTouched=mode==='edit'&&+fcred.value!==auto;
- setColor(c.color||PAL[Math.floor(Math.random()*PAL.length)]);$('#fdel').hidden=mode==='add';mbg.hidden=false;setTimeout(()=>fn.focus(),30)}
+ colorTouched=false;mctx.c0=c.color||PAL[Math.floor(Math.random()*PAL.length)];setColor(mctx.c0);$('#fdel').hidden=mode==='add';mbg.hidden=false;setTimeout(()=>fn.focus(),30)}
 const closeModal=()=>{mbg.hidden=true;mctx=null};
-fn.addEventListener('input',()=>fe.textContent='');
+fn.addEventListener('input',()=>{fe.textContent='';if(colorTouched||!mctx)return;const m=sameName(fn.value,mctx.id)[0];if(m)setColor(m.color);else if(mctx.mode==='add')setColor(mctx.c0)});
 $('#fcancel').onclick=closeModal;
 mbg.addEventListener('pointerdown',e=>{if(e.target===mbg)closeModal()});
 $('#form').addEventListener('submit',e=>{e.preventDefault();const name=fn.value.trim();if(!name){fe.textContent='請輸入課程名稱';fn.focus();return}
  let s=+fs.value,x=+fx.value;if(x<s)[s,x]=[x,s];
  const un=fun.checked;let cr=parseFloat(fcred.value);if(!isFinite(cr)||cr<0)cr=un?1:x-s+1;cr=Math.min(20,Math.round(cr*10)/10);
  const o={name,teacher:ft.value.trim(),room:fr.value.trim(),d:un?null:+fd.value,s:un?null:s,e:un?null:x,color:fc.value,cred:cr};
- if(mctx.mode==='add'){const c={id:nid(),...o};st.courses.push(c);undo.push({t:'add',id:c.id});save();renderCards();pop(cardEl(c.id))}
- else{const c=st.courses.find(c=>c.id===mctx.id);if(c){undo.push({t:'edit',before:clone(c)});Object.assign(c,o);save();renderCards();pop(cardEl(c.id))}}
+ const sib=sameName(name,mctx.mode==='add'?null:mctx.id).filter(c=>c.color.toLowerCase()!==o.color.toLowerCase());const others=clone(sib);sib.forEach(c=>c.color=o.color);
+ if(mctx.mode==='add'){const c={id:nid(),...o};st.courses.push(c);undo.push({t:'add',id:c.id,others});save();renderCards();pop(cardEl(c.id))}
+ else{const c=st.courses.find(c=>c.id===mctx.id);if(c){undo.push({t:'edit',before:clone(c),others});Object.assign(c,o);save();renderCards();pop(cardEl(c.id))}}
+ if(sib.length)toast(`同名的「${name}」${sib.length} 張卡片也換成這個顏色`);
  closeModal()});
 $('#fdel').onclick=()=>{const id=mctx&&mctx.id;closeModal();const el=cardEl(id);if(!el||busy)return;shred(id,ghostOf(el))};
 
@@ -531,7 +537,7 @@ $('#doImport').onclick=()=>{let r;try{r=decode($('#incode').value)}catch(e){$('#
 $('#tray').addEventListener('click',e=>{if(e.target.closest('#tadd')&&!busy)openModal('add',{d:null,s:null,e:null})});
 
 const bpop=$('#bpop');let bpick=null;
-const pickStrips=cid=>bin.querySelectorAll('.shred').forEach(n=>n.classList.toggle('pick',cid!=null&&n.dataset.cid===cid));
+const pickStrips=cid=>{bin.querySelectorAll('.shred').forEach(n=>n.classList.toggle('pick',cid!=null&&n.dataset.cid===cid));const c=cid!=null&&courseOfBin(cid);$('#binname').textContent=c?c.name:''};
 function nearStrip(e){let best=null,bd=28*K();bin.querySelectorAll('.shred').forEach(n=>{const r=n.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=n}});return best}
 const courseOfBin=cid=>{const en=st.bin.find(b=>b.cid===cid);return en&&en.course||(undo.find(u=>u.t==='shred'&&u.course.id===cid)||{}).course};
 function closePop(){bpop.hidden=true;bpick=null;pickStrips(null)}
@@ -557,7 +563,11 @@ bin.addEventListener('click',e=>{if(busy||mode)return;const s=nearStrip(e);if(!s
  bpick=cid;pickStrips(cid);$('#bpName').textContent=c?c.name:'已碎掉的課程';
  $('#bpInfo').textContent=`${en.strips.length} 張碎片`+(c?(timed(c)?` · 週${DAYS[c.d]} ${P[c.s][1]}–${P[c.e][2]}`:' · 未定時間'):'');
  $('#bpRestore').hidden=!c;bpop.hidden=false;
- const B=bin.getBoundingClientRect(),w=bpop.offsetWidth,h=bpop.offsetHeight;if(B.left-w-12>=8){bpop.style.left=B.left-w-12+'px';bpop.style.top=Math.max(8,Math.min(e.clientY-h/2,innerHeight-h-8))+'px'}else{bpop.style.left=Math.max(8,Math.min(B.left+B.width/2-w/2,innerWidth-w-8))+'px';bpop.style.top=Math.max(8,B.top-h-10)+'px'}});
+ placePop()});
+function placePop(){if(bpop.hidden)return;const L=$('#binname').getBoundingClientRect(),M=machine.getBoundingClientRect(),w=bpop.offsetWidth,h=bpop.offsetHeight;
+ if(L.bottom+h+8<=innerHeight){bpop.style.left=Math.max(8,Math.min(L.left+L.width/2-w/2,innerWidth-w-8))+'px';bpop.style.top=L.bottom+6+'px'}
+ else{bpop.style.left=Math.max(8,M.left-w-8)+'px';bpop.style.top=Math.max(8,M.bottom-h)+'px'}}
+addEventListener('scroll',placePop,{passive:true});addEventListener('resize',placePop);
 document.addEventListener('pointerdown',e=>{if(bpick&&!e.target.closest('#bpop')&&!e.target.closest('#bin'))closePop()},true);
 $('#bpRestore').onclick=()=>{if(busy||!bpick)return;const cid=bpick,c=courseOfBin(cid);closePop();if(!c)return;
  const i=undo.findIndex(u=>u.t==='shred'&&u.course.id===cid);if(i>=0)undo.splice(i,1);
