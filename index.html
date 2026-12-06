@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的課表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: calm student app, night mode like the school app screenshot
+   IDEA: a weekly timetable board with a desk shredder beside it
+   PICTURE: the grid itself, plus a drawn shredder and collection box
+   COLOUR and TYPE: near-black ground, pastel course cards, Noto Sans TC
+   LAYOUT: grid left, machine sticky right; on phones the machine floats bottom-right */
+:root{color-scheme:dark;--bg:#101216;--panel:#171a20;--line:#272b33;--ink:#e9ebef;--mut:#8c93a0;--acc:#9cb8ff;--warn:#f0b36a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;padding:20px max(3vw,14px) 8px;max-width:1240px;margin:0 auto}
+.top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700}
+.top .sub{color:var(--mut);font-size:14px;margin-top:4px}
+.h1row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.cred{display:inline-flex;align-items:baseline;gap:4px;padding:3px 12px;border-radius:999px;background:rgba(156,184,255,.14);color:var(--acc);font-size:15px;font-weight:500;white-space:nowrap}
+.cred b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.ibtn{width:36px;height:36px;border-radius:9px;border:1px solid transparent;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.ibtn:hover{background:#20242c;color:var(--ink)}.ibtn:focus-visible{outline:2px solid var(--acc)}
+.ibtn i{font-size:18px}
+@media (max-width:600px){.acts{margin-left:0}.btn{padding:0 11px}}
+.acts{margin-left:auto;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #343944;background:var(--panel);cursor:pointer}
+.btn:hover{background:#20242c}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn i{font-size:18px}
+.hint{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 12px;color:var(--mut);font-size:13px}
+.hint b{color:var(--ink);font-weight:500}
+.warn{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 10px;color:var(--warn);font-size:13px}
+.warn:empty{display:none}
+</style>
+<header class="top">
+  <div class="ttl">
+    <div class="h1row"><h1 id="hTitle">我的課表</h1><span class="cred" id="cred">0 學分</span>
+      <button class="ibtn" id="titleBtn" aria-label="編輯標題" title="編輯學期與班級"><i class="ti ti-pencil" aria-hidden="true"></i></button></div>
+    <div class="sub" id="hSub"></div>
+  </div>
+  <div class="acts">
+    <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享</button>
+    <button class="btn" id="undoBtn" title="復原 (Ctrl+Z)"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>復原</button>
+    <button class="btn" id="resetBtn" title="清空所有課程"><i class="ti ti-eraser" aria-hidden="true"></i>清空</button>
+  </div>
+</header>
+<p class="hint">空白處<b>按住拖曳</b>決定時長來新增課程 · 卡片按<b>右鍵</b>（手機長按）編輯 · 把卡片<b>拖進碎紙機</b>刪除 · 點<b>碎紙片</b>可以還原或丟掉 · <b>Ctrl+Z</b> 復原</p>
+<p class="warn" id="warn"></p>
+
+<style>
+.wrap{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px;align-items:flex-start}
+.board{flex:1}
+.tt{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));column-gap:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dh{text-align:center;font-size:17px;color:#c9cdd5;padding:4px 0 10px}
+.times{grid-column:1}
+.tl{display:flex;flex-direction:column;align-items:center;justify-content:center;border-top:1px solid var(--line);line-height:1.2}
+.tl b{font-size:17px;font-weight:500}
+.tl span{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+.day{position:relative;cursor:crosshair}
+.ln{position:absolute;left:-4px;right:0;border-top:1px solid var(--line)}
+.ln.n{background:rgba(255,255,255,.018)}
+.card{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;padding:4px 3px;border-radius:10px;overflow:hidden;cursor:grab;
+  background:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 62%,#000);color:color-mix(in srgb,var(--c) 22%,#0b0b0b);touch-action:auto}
+.card b{font-size:13px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.card span{font-size:11px;line-height:1.3;color:color-mix(in srgb,var(--c) 45%,#0b0b0b);overflow-wrap:anywhere}
+.card .tm{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.armed{outline:2px solid var(--acc);outline-offset:2px}
+.ghost{position:fixed;z-index:60;margin:0;pointer-events:none}
+.ghost.lift{box-shadow:0 14px 30px rgba(0,0,0,.5);cursor:grabbing}
+.sel{position:absolute;left:2px;right:2px;border-radius:10px;border:2px dashed var(--acc);background:rgba(156,184,255,.14);display:grid;place-items:center;font-size:12px;color:var(--acc);font-variant-numeric:tabular-nums;pointer-events:none}
+.tray{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding:12px;border:1px dashed #333944;border-radius:14px;align-items:stretch}
+.trayh{flex-basis:100%;font-size:13px;color:var(--mut)}
+.card.tcard{position:relative;width:150px;min-height:76px}
+.tadd{width:150px;min-height:76px;border-radius:10px;border:1.5px dashed #3d4450;background:none;color:var(--mut);cursor:pointer;font-size:14px}
+.tadd:hover{color:var(--ink);border-color:var(--acc)}.tadd:focus-visible{outline:2px solid var(--acc)}
+</style>
+<main class="wrap">
+  <section class="board">
+    <div class="tt" id="tt"></div>
+    <div class="tray" id="tray"></div>
+  </section>
+
+<style>
+.machine{position:sticky;top:20px;width:200px;flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.shredder{width:170px;position:relative;transition:transform .2s}
+.mouth{height:24px;background:#474d58;border:1px solid #5b626e;border-radius:12px 12px 0 0;display:grid;place-items:center}
+.slot{width:134px;height:7px;background:#040506;border-radius:4px;box-shadow:inset 0 2px 3px #000;transition:box-shadow .2s}
+.body{height:98px;background:linear-gradient(#3a4049,#2a2e35);border:1px solid #4a515c;border-top:0;border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:center;gap:9px;color:#a3abb7;font-size:14px;letter-spacing:.1em}
+.body::before{content:"";position:absolute;left:14px;right:14px;top:34px;height:2px;background:#20242a;box-shadow:0 8px 0 #20242a,0 16px 0 #20242a;opacity:.0}
+.led{width:9px;height:9px;border-radius:50%;background:#384238;transition:background .2s}
+.grill{position:absolute;left:22px;right:22px;bottom:-7px;height:11px;border-radius:0 0 5px 5px;background:repeating-linear-gradient(90deg,#14171b 0 6px,#69717d 6px 8px)}
+.machine.ready .slot{box-shadow:inset 0 2px 3px #000,0 0 0 2px rgba(156,184,255,.35)}
+.machine.hot .shredder{transform:scale(1.06)}
+.machine.hot .slot{box-shadow:inset 0 2px 3px #000,0 0 14px 3px rgba(255,110,90,.7)}
+.run .led{background:#5be37f}
+.run{animation:buzz .09s linear infinite}
+@keyframes buzz{0%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,0)}75%{transform:translate(0,1px)}}
+.bin{margin-top:58px;width:184px;height:176px;position:relative;border:2px solid #4a515c;border-top:0;border-radius:0 0 20px 20px;background:linear-gradient(rgba(255,255,255,.015),rgba(255,255,255,.05));overflow:hidden}
+.binlip{width:196px;height:6px;border-radius:3px;background:#4a515c;margin-top:-182px;margin-bottom:176px;position:relative;z-index:1}
+.binlbl{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#5d6470}
+.shred{position:absolute;width:7px;border-radius:1px;background:var(--c);background-image:linear-gradient(90deg,rgba(0,0,0,.22),transparent 45%,rgba(255,255,255,.18))}
+.shred.fly{position:fixed;z-index:55;pointer-events:none}
+.bin .shred{transition:filter .15s;cursor:pointer}
+.bin .shred{will-change:translate,rotate}
+.bin .shred.pick{filter:brightness(1.2) drop-shadow(0 0 3px rgba(255,255,255,.55))}
+.bin{cursor:pointer}
+.bpop{position:fixed;z-index:70;background:#1f232b;border:1px solid #363c47;border-radius:12px;padding:10px 12px;display:grid;gap:8px;min-width:190px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.bpop[hidden]{display:none}
+.bpop b{font-size:14px;font-weight:500}.bpop small{font-size:12px;color:var(--mut)}
+.bpop .brow{display:flex;gap:6px}.bpop .btn{min-height:36px;padding:0 10px;font-size:14px}
+@media (max-width:760px){
+  .wrap{display:block;padding-bottom:180px}
+  .machine{position:fixed;top:auto;right:6px;bottom:6px;z-index:40;transform:scale(.5);transform-origin:bottom right;background:rgba(16,18,22,.9);border:1px solid #2c313a;border-radius:24px;padding:14px 8px 18px}
+  .tt{grid-template-columns:44px repeat(5,minmax(0,1fr));column-gap:3px}
+  .card b{font-size:12px}.card span{font-size:10.5px}
+  .top h1{font-size:26px}
+}
+</style>
+  <aside class="machine" id="machine" aria-label="碎紙機">
+    <div class="shredder" id="shredder">
+      <div class="mouth"><div class="slot" id="slot"></div></div>
+      <div class="body"><span class="led"></span>碎紙機</div>
+      <div class="grill" id="grill"></div>
+    </div>
+    <div class="bin" id="bin"><span class="binlbl">碎紙收集箱</span></div>
+  </aside>
+  <div class="bpop" id="bpop" hidden><b id="bpName"></b><small id="bpInfo"></small><div class="brow"><button class="btn pri" id="bpRestore"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>還原</button><button class="btn" id="bpToss"><i class="ti ti-trash-x" aria-hidden="true"></i>丟掉</button></div></div>
+</main>
+
+<style>
+.mbg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.mbg[hidden]{display:none}
+.modal{width:min(440px,100%);background:#1b1e25;border:1px solid #30353f;border-radius:16px;padding:20px;display:grid;gap:12px;max-height:92vh;overflow:auto}
+.modal h2{margin:0;font-size:19px;font-weight:700}
+.modal label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.modal input,.modal select{font:inherit;font-size:16px;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;min-height:42px;padding:0 10px}
+.modal input:focus-visible,.modal select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:.8fr 1fr 1fr;gap:10px}
+.err{color:#ff8a7a;font-size:13px}.err:empty{display:none}
+.sws{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid transparent;cursor:pointer;padding:0}
+.sw.on{border-color:#fff}
+.sws input[type=color]{width:42px;height:32px;padding:2px;min-height:0}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.mbtns .del{margin-right:auto;color:#ff9b8a}
+.btn.pri{background:var(--acc);color:#0d1420;border-color:var(--acc);font-weight:500}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#262a33;border:1px solid #363c47;padding:8px 16px;border-radius:10px;font-size:14px;z-index:90;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="mbg" id="mbg" hidden>
+  <form class="modal" id="form" novalidate>
+    <h2 id="mt">新增課程</h2>
+    <label>課程名稱<input id="fn" autocomplete="off" placeholder="例如：作業研究" enterkeyhint="next"></label>
+    <span class="err" id="fe"></span>
+    <div class="row2">
+      <label>授課教師<input id="ft" autocomplete="off" enterkeyhint="next"></label>
+      <label>教室<input id="fr" autocomplete="off" enterkeyhint="done"></label>
+    </div>
+    <span class="kh">↑ ↓ 方向鍵或 Enter 在課程名稱、授課教師、教室之間切換</span>
+    <label class="chk"><input type="checkbox" id="fun">未定時間（不排進課表格子）</label>
+    <div class="row3" id="frow">
+      <label>星期<select id="fd"></select></label>
+      <label>開始<select id="fs"></select></label>
+      <label>結束<select id="fx"></select></label>
+    </div>
+    <label>學分（預設 1 小時 = 1 學分，可自行修改）<input type="number" id="fcred" min="0" max="20" step="0.5" inputmode="decimal"></label>
+    <label>顏色</label>
+    <div class="sws" id="sws"></div>
+    <div class="mbtns">
+      <button type="button" class="btn del" id="fdel"><i class="ti ti-trash" aria-hidden="true"></i>丟進碎紙機</button>
+      <button type="button" class="btn" id="fcancel">取消</button>
+      <button type="submit" class="btn pri">儲存</button>
+    </div>
+  </form>
+</div>
+<div class="mbg" id="wbg" hidden>
+  <form class="modal" id="wform" novalidate>
+    <h2>建立你的課表</h2>
+    <p class="note">先填學年度、學期和班級，之後點標題隨時可以改。</p>
+    <div class="row2">
+      <label>學年度<input id="wy" autocomplete="off" inputmode="numeric" placeholder="115"></label>
+      <label>學期<select id="ws"><option value="1">上學期</option><option value="2">下學期</option></select></label>
+    </div>
+    <label>班級<input id="wc" autocomplete="off" placeholder="例如：資工二甲"></label>
+    <span class="err" id="werr"></span>
+    <div class="mbtns"><button type="submit" class="btn pri">開始排課</button></div>
+    <h3 class="wh">或用同學的分享碼開始</h3>
+    <textarea id="wcode" rows="3" placeholder="貼上分享碼"></textarea>
+    <span class="err" id="wcerr"></span>
+    <div class="mbtns"><button type="button" class="btn" id="wimp"><i class="ti ti-download" aria-hidden="true"></i>用分享碼開始</button></div>
+  </form>
+</div>
+<style>.wh{margin:6px 0 0;font-size:15px;font-weight:500}#wcode{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;padding:8px 10px;width:100%;resize:vertical}</style>
+<div class="mbg" id="tbg" hidden>
+  <form class="modal" id="tform" novalidate>
+    <h2>編輯標題</h2>
+    <div class="row2">
+      <label>學年度<input id="ty" autocomplete="off" inputmode="numeric" placeholder="115"></label>
+      <label>學期<select id="tsem"><option value="1">上學期</option><option value="2">下學期</option></select></label>
+    </div>
+    <div>
+      <label>班級<input id="tcls" autocomplete="off" placeholder="例如：工管三乙"></label>
+    </div>
+    <span class="err" id="terr"></span>
+    <div class="mbtns">
+      <button type="button" class="btn" id="tcancel">取消</button>
+      <button type="submit" class="btn pri">儲存</button>
+    </div>
+  </form>
+</div>
+
+<style>
+.share{width:min(560px,100%)}
+.shimg{width:100%;border-radius:10px;border:1px solid #30353f;background:#101216;display:block;-webkit-touch-callout:default}
+.note{font-size:13px;color:var(--mut);margin:0}
+.share textarea{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;padding:8px 10px;width:100%;resize:vertical;min-height:64px}
+.share h3{margin:6px 0 0;font-size:15px;font-weight:500}
+.brow{display:flex;gap:8px;flex-wrap:wrap}
+.chk{display:flex!important;align-items:center;gap:8px;font-size:14px!important;color:var(--ink)!important;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+#frow.dim{opacity:.4;pointer-events:none}
+</style>
+<div class="mbg" id="sbg" hidden>
+  <div class="modal share" role="dialog" aria-label="分享課表">
+    <h2>分享課表</h2>
+    <img class="shimg" id="shimg" alt="課表圖片">
+    <p class="note">手機長按圖片、電腦按右鍵即可另存或分享這張圖。</p>
+    <div class="brow">
+      <button class="btn" id="cpImg"><i class="ti ti-photo" aria-hidden="true"></i>複製圖片</button>
+      <button class="btn" id="cpTxt"><i class="ti ti-align-left" aria-hidden="true"></i>複製文字課表</button>
+    </div>
+    <h3>分享碼</h3>
+    <p class="note">把分享碼傳給同學，對方在這個網頁按「分享」貼上就能載入一模一樣的課表（含顏色與自訂課程）。</p>
+    <textarea id="shcode" readonly rows="3"></textarea>
+    <div class="brow"><button class="btn" id="cpCode"><i class="ti ti-copy" aria-hidden="true"></i>複製分享碼</button></div>
+    <h3>匯入分享碼</h3>
+    <textarea id="incode" rows="3" placeholder="貼上同學傳來的分享碼"></textarea>
+    <span class="err" id="inerr"></span>
+    <div class="mbtns">
+      <button class="btn" id="doImport"><i class="ti ti-download" aria-hidden="true"></i>匯入</button>
+      <button class="btn pri" id="sclose">關閉</button>
+    </div>
+  </div>
+</div>
+<style>.kh{font-size:12px;color:#6f7682;margin-top:-4px}</style>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[['1','08:10','09:00'],['2','09:10','10:00'],['3','10:10','11:00'],['4','11:10','12:00'],['N','12:10','13:00'],['5','13:10','14:00'],['6','14:10','15:00'],['7','15:10','16:00'],['8','16:10','17:00'],['9','17:10','18:00'],['A','18:30','19:20'],['B','19:20','20:10'],['C','20:20','21:10'],['D','21:10','22:00']];
+const DAYS=['一','二','三','四','五'];
+const RH=P.map(p=>p[0]==='N'?52:64);const TOP=[];let acc=0;RH.forEach(h=>{TOP.push(acc);acc+=h});const TOTAL=acc;
+const PAL=['#c2a2ad','#b9a0c2','#a4c6a1','#c4b6a0','#a3b5c6','#a4c6c3','#e0b277','#e8a898','#9fbbe0','#cfcf8f','#bba8e6','#eab6cb'];
+const UNT=[['體育','#a4c6c3'],['專題製作(二)','#cfcf8f']].map((a,i)=>({id:'u'+i,name:a[0],teacher:'',room:'',d:null,s:null,e:null,color:a[1],cred:1}));
+
+const timed=c=>c.d!=null&&c.s!=null&&c.e!=null;
+const hours=c=>timed(c)?c.e-c.s+1:0;
+const KEY='ntut-tt-115-2-v1';
+const nowTerm=()=>{const d=new Date(),y=d.getFullYear()-1911,m=d.getMonth()+1;return m>=8?{y,s:1}:m>=2?{y:y-1,s:2}:{y:y-1,s:1}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const DTITLE={term:'',cls:''};
+const fresh=()=>({title:{...st.title},courses:[],bin:[]});
+let firstRun=false;
+let st,undo=[],busy=false,lastPT='mouse';
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.courses)){st={title:j.title||{...DTITLE},courses:j.courses,bin:j.bin||[]};undo=j.undo||[];if(!j.v2&&j.title&&j.title.cls==='工管三乙')UNT.forEach(u=>{if(!st.courses.some(c=>c.name===u.name))st.courses.push(clone(u))})}}catch(e){}
+if(!st){st={title:{...DTITLE},courses:[],bin:[]};firstRun=true}
+st.courses.forEach(c=>{if(c.cred===undefined){c.cred=c.cr===false?0:(timed(c)?hours(c):1);delete c.cr}});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({v2:1,title:st.title,courses:st.courses,bin:st.bin,undo:undo.slice(-60)}))}catch(e){}};
+const credOf=c=>typeof c.cred==='number'?c.cred:hours(c);
+const credits=()=>Math.round(st.courses.reduce((n,c)=>n+credOf(c),0)*10)/10;
+const termText=t=>{const m=/^(\d+)-(\d)$/.exec(t);return m?`${m[1]} 學年度第 ${m[2]} 學期`:t};
+function renderHead(){const t=st.title;$('#hTitle').textContent=t.term?`${t.term} 課表`:'我的課表';$('#hSub').textContent=[t.cls,termText(t.term)].filter(Boolean).join(' · ');
+ $('#cred').innerHTML=`<b>${credits()}</b>學分`;document.title=t.term?`${t.term} 課表`:'我的課表'}
+const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#a3b5c6';
+const nid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const tt=$('#tt'),bin=$('#bin'),slot=$('#slot'),grill=$('#grill'),shredder=$('#shredder'),machine=$('#machine');
+tt.innerHTML='<div></div>'+DAYS.map(d=>`<div class="dh">${d}</div>`).join('')+
+ `<div class="times">${P.map((p,i)=>`<div class="tl" style="height:${RH[i]}px"><b>${p[0]}</b><span>${p[1]}</span><span>${p[2]}</span></div>`).join('')}</div>`+
+ DAYS.map((d,i)=>`<div class="day" data-d="${i}" style="height:${TOTAL}px">${P.map((p,j)=>`<div class="ln${p[0]==='N'?' n':''}" style="top:${TOP[j]}px;height:${RH[j]}px"></div>`).join('')}</div>`).join('');
+
+const inner=c=>`<b>${esc(c.name)}</b>${c.teacher?`<span>${esc(c.teacher)}</span>`:''}${c.room?`<span>${esc(c.room)}</span>`:''}<span class="tm">${timed(c)?`${P[c.s][1]}–${P[c.e][2]}`:`未定時間 · ${credOf(c)} 學分`}</span>`;
+function layout(list){let cl=[],ends=[],mx=-1;const flush=()=>{cl.forEach(c=>c._n=ends.length)};
+ for(const c of list){if(c.s>mx&&cl.length){flush();cl=[];ends=[]}let k=ends.findIndex(e=>e<c.s);if(k<0){k=ends.length;ends.push(c.e)}else ends[k]=c.e;c._k=k;cl.push(c);mx=Math.max(mx,c.e)}flush()}
+function renderCards(){
+ document.querySelectorAll('.day').forEach(dc=>{dc.querySelectorAll('.card').forEach(n=>n.remove());
+  const list=st.courses.filter(c=>c.d==dc.dataset.d).sort((a,b)=>a.s-b.s||a.e-b.e);layout(list);
+  dc.insertAdjacentHTML('beforeend',list.map(c=>`<div class="card" data-id="${esc(c.id)}" style="top:${TOP[c.s]+2}px;height:${TOP[c.e]+RH[c.e]-TOP[c.s]-4}px;left:calc(${c._k/c._n*100}% + 2px);width:calc(${100/c._n}% - 4px);--c:${col(c.color)}">${inner(c)}</div>`).join(''))});
+ $('#tray').innerHTML='<div class="trayh">未定時間的課程（不排進格子，一樣算學分；拖進碎紙機可刪除）</div>'+st.courses.filter(c=>!timed(c)).map(c=>`<div class="card tcard" data-id="${esc(c.id)}" style="--c:${col(c.color)}">${inner(c)}</div>`).join('')+'<button class="tadd" id="tadd" type="button">＋ 未定時間課程</button>';
+ const w=[];for(const a of st.courses)for(const b of st.courses)if(a.id<b.id&&timed(a)&&timed(b)&&a.d===b.d&&a.s<=b.e&&b.s<=a.e)w.push(`週${DAYS[a.d]} ${a.name} ↔ ${b.name}`);
+ $('#warn').textContent=w.length?'時間衝突：'+w.join('、'):'';
+ renderHead();
+}
+function renderBin(){bin.querySelectorAll('.shred').forEach(n=>n.remove());
+ bin.insertAdjacentHTML('beforeend',st.bin.map(g=>g.strips.map(s=>`<i class="shred" data-cid="${esc(g.cid)}" style="left:${s.x}px;top:${s.y}px;height:${s.h}px;transform:rotate(${s.r}deg);--c:${col(g.color)}"></i>`).join('')).join(''))}
+const cardEl=id=>[...document.querySelectorAll('.day .card,.tray .card')].find(n=>n.dataset.id===id);
+const pop=el=>el&&el.animate([{transform:'scale(.9)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
+let tmr;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>n.classList.remove('on'),1800)}
+const K=()=>bin.getBoundingClientRect().width/bin.offsetWidth||1;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function makeStrips(){const W=bin.clientWidth,H=bin.clientHeight,pile=bin.querySelectorAll('.shred').length;
+ return Array.from({length:9},()=>{const h=Math.round(30+Math.random()*26),cx=h/2+Math.random()*(W-h),lift=Math.random()*Math.min(H*.55,10+pile*.8),cy=H-22-lift;
+  return {x:Math.round(cx-3.5),y:Math.round(cy-h/2),h,r:Math.round((Math.random()<.5?-1:1)*(55+Math.random()*35))}})}
+function flyStrip(color,l,t,w,h,tf,origin){const d=document.createElement('i');d.className='shred fly';d.style.cssText=`--c:${col(color)};left:${l}px;top:${t}px;width:${w}px;height:${h}px;transform:${tf};transform-origin:${origin}`;document.body.append(d);return d}
+
+async function shred(id,ghost){
+ busy=true;machine.classList.remove('hot','ready');
+ const c=st.courses.find(x=>x.id===id);if(!c){ghost.remove();busy=false;return}
+ const strips=makeStrips();
+ st.courses=st.courses.filter(x=>x.id!==id);st.bin.push({cid:id,color:c.color,strips,course:clone(c)});undo.push({t:'shred',course:clone(c)});save();renderCards();
+ ghost.classList.remove('lift');
+ const k=K(),S=slot.getBoundingClientRect(),G=grill.getBoundingClientRect(),R=ghost.getBoundingClientRect();
+ const fw=S.width*.92,fh=Math.min(R.height,110*k),fl=S.left+(S.width-fw)/2,ft=S.top+S.height/2-fh;
+ await ghost.animate([{left:R.left+'px',top:R.top+'px',width:R.width+'px',height:R.height+'px'},{left:fl+'px',top:ft+'px',width:fw+'px',height:fh+'px'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}).finished;
+ shredder.classList.add('run');
+ const n=strips.length,fly=strips.map((s,i)=>flyStrip(c.color,G.left+(i+.5)*G.width/n-3.5*k,G.top+G.height/2,7*k,s.h*k,'scaleY(0)','50% 0'));
+ const feed=ghost.animate([{transform:'translateY(0)',clipPath:'inset(0 0 0 0)'},{transform:`translateY(${fh}px)`,clipPath:`inset(0 0 ${fh}px 0)`}],{duration:1100,easing:'linear',fill:'forwards'});
+ const grow=fly.map((d,i)=>d.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:1000,delay:120+i*14,easing:'linear',fill:'forwards'}));
+ await feed.finished;ghost.remove();await Promise.all(grow.map(a=>a.finished));shredder.classList.remove('run');
+ const B=bin.getBoundingClientRect();
+ await Promise.all(fly.map((d,i)=>{const s=strips[i],sx=parseFloat(d.style.left),sy=parseFloat(d.style.top);
+  d.getAnimations().forEach(a=>a.cancel());d.style.transform='none';d.style.transformOrigin='50% 50%';
+  return d.animate([{left:sx+'px',top:sy+'px',transform:'rotate(0deg)'},{left:B.left+(bin.clientLeft+s.x)*k+'px',top:B.top+(bin.clientTop+s.y)*k+'px',transform:`rotate(${s.r}deg)`}],{duration:520+i*45,easing:'cubic-bezier(.55,0,.9,.6)',fill:'forwards'}).finished}));
+ fly.forEach(d=>d.remove());renderBin();busy=false;
+}
+
+async function unshred(en){
+ busy=true;const c=en.course,g=st.bin.find(b=>b.cid===c.id),k=K();
+ const strips=g?g.strips:makeStrips();st.bin=st.bin.filter(b=>b.cid!==c.id);
+ const B=bin.getBoundingClientRect(),G=grill.getBoundingClientRect(),S=slot.getBoundingClientRect(),n=strips.length;
+ bin.querySelectorAll('.shred').forEach(e=>{if(e.dataset.cid===c.id)e.remove()});
+ const fly=strips.map(s=>g?flyStrip(c.color,B.left+(bin.clientLeft+s.x)*k,B.top+(bin.clientTop+s.y)*k,7*k,s.h*k,`rotate(${s.r}deg)`,'50% 50%'):flyStrip(c.color,0,0,7*k,s.h*k,'none','50% 0'));
+ if(g)await Promise.all(fly.map((d,i)=>d.animate([{left:d.style.left,top:d.style.top,transform:`rotate(${strips[i].r}deg)`},{left:G.left+(i+.5)*G.width/n-3.5*k+'px',top:G.top+G.height/2+'px',transform:'rotate(0deg)'}],{duration:650+i*45,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished));
+ fly.forEach((d,i)=>{d.getAnimations().forEach(a=>a.cancel());d.style.left=G.left+(i+.5)*G.width/n-3.5*k+'px';d.style.top=G.top+G.height/2+'px';d.style.transform='none';d.style.transformOrigin='50% 0'});
+ shredder.classList.add('run');
+ const hh=timed(c)?TOP[c.e]+RH[c.e]-TOP[c.s]-4:76,fw=S.width*.92,fh=Math.min(hh,110*k),fl=S.left+(S.width-fw)/2,ft=S.top+S.height/2-fh;
+ const ghost=document.createElement('div');ghost.className='card ghost';ghost.innerHTML=inner(c);
+ ghost.style.cssText=`--c:${col(c.color)};left:${fl}px;top:${ft}px;width:${fw}px;height:${fh}px;transform:translateY(${fh}px);clip-path:inset(0 0 ${fh}px 0)`;document.body.append(ghost);
+ const shrink=fly.map((d,i)=>d.animate([{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:1000,delay:i*14,easing:'linear',fill:'forwards'}).finished);
+ await ghost.animate([{transform:`translateY(${fh}px)`,clipPath:`inset(0 0 ${fh}px 0)`},{transform:'translateY(0)',clipPath:'inset(0 0 0 0)'}],{duration:1150,easing:'linear',fill:'forwards'}).finished;
+ await Promise.all(shrink);fly.forEach(d=>d.remove());shredder.classList.remove('run');
+ ghost.getAnimations().forEach(a=>a.cancel());ghost.style.transform='none';ghost.style.clipPath='none';
+ st.courses.push(c);renderCards();renderBin();save();
+ const el=cardEl(c.id);if(el){el.style.visibility='hidden';const T=el.getBoundingClientRect();
+  await ghost.animate([{left:fl+'px',top:ft+'px',width:fw+'px',height:fh+'px'},{left:T.left+'px',top:T.top+'px',width:T.width+'px',height:T.height+'px'}],{duration:500,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}).finished;
+  el.style.visibility='';pop(el)}
+ ghost.remove();busy=false;
+}
+
+async function doUndo(){
+ if(busy)return;const en=undo.pop();if(!en){toast('沒有可以復原的步驟');return}
+ if(en.t==='add'){const el=cardEl(en.id);st.courses=st.courses.filter(c=>c.id!==en.id);save();
+  if(el)await el.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.8)'}],{duration:200,fill:'forwards'}).finished;renderCards();toast('已復原：新增課程')}
+ else if(en.t==='edit'){const i=st.courses.findIndex(c=>c.id===en.before.id);if(i>=0)st.courses[i]=en.before;else st.courses.push(en.before);save();renderCards();pop(cardEl(en.before.id));toast('已復原：編輯')}
+ else if(en.t==='shred'){await unshred(en)}
+ else if(en.t==='reset'){st=en.before;save();renderCards();renderBin();toast(en.msg||'已復原：重設')}
+ else if(en.t==='discard'){st.bin.push(en.entry);save();renderBin();toast('已復原：丟掉的碎紙片')}
+ else if(en.t==='title'){st.title=en.before;save();renderHead();toast('已復原：標題')}
+}
+
+const fd=$('#fd'),fs=$('#fs'),fx=$('#fx'),fn=$('#fn'),ft=$('#ft'),fr=$('#fr'),fe=$('#fe'),sws=$('#sws'),mbg=$('#mbg');
+fd.innerHTML=DAYS.map((d,i)=>`<option value="${i}">週${d}</option>`).join('');
+fs.innerHTML=P.map((p,i)=>`<option value="${i}">第${p[0]}節 ${p[1]}</option>`).join('');
+fx.innerHTML=P.map((p,i)=>`<option value="${i}">第${p[0]}節 ~${p[2]}</option>`).join('');
+sws.innerHTML=PAL.map(c=>`<button type="button" class="sw" data-c="${c}" style="--c:${c}" aria-label="顏色 ${c}"></button>`).join('')+'<input type="color" id="fc" aria-label="自訂顏色">';
+const fc=$('#fc'),fun=$('#fun'),fcred=$('#fcred');let mctx=null,credTouched=false;
+const autoCred=()=>{if(credTouched)return;const a=+fs.value,b=+fx.value;fcred.value=fun.checked?1:Math.abs(b-a)+1};
+fcred.addEventListener('input',()=>credTouched=true);fs.addEventListener('change',autoCred);fx.addEventListener('change',autoCred);
+fun.addEventListener('change',()=>{$('#frow').classList.toggle('dim',fun.checked);autoCred()});
+const setColor=c=>{fc.value=col(c);sws.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===fc.value.toLowerCase()))};
+sws.addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)});
+fc.addEventListener('input',()=>setColor(fc.value));
+function openModal(mode,c){mctx={mode,id:c.id};$('#mt').textContent=mode==='add'?'新增課程':'編輯課程';
+ const un=!timed(c);fn.value=c.name||'';ft.value=c.teacher||'';fr.value=c.room||'';fd.value=c.d??0;fs.value=c.s??0;fx.value=c.e??0;fe.textContent='';
+ fun.checked=un;$('#frow').classList.toggle('dim',un);
+ const auto=un?1:hours(c);fcred.value=typeof c.cred==='number'?c.cred:auto;credTouched=mode==='edit'&&+fcred.value!==auto;
+ setColor(c.color||PAL[Math.floor(Math.random()*PAL.length)]);$('#fdel').hidden=mode==='add';mbg.hidden=false;setTimeout(()=>fn.focus(),30)}
+const closeModal=()=>{mbg.hidden=true;mctx=null};
+fn.addEventListener('input',()=>fe.textContent='');
+$('#fcancel').onclick=closeModal;
+mbg.addEventListener('pointerdown',e=>{if(e.target===mbg)closeModal()});
+$('#form').addEventListener('submit',e=>{e.preventDefault();const name=fn.value.trim();if(!name){fe.textContent='請輸入課程名稱';fn.focus();return}
+ let s=+fs.value,x=+fx.value;if(x<s)[s,x]=[x,s];
+ const un=fun.checked;let cr=parseFloat(fcred.value);if(!isFinite(cr)||cr<0)cr=un?1:x-s+1;cr=Math.min(20,Math.round(cr*10)/10);
+ const o={name,teacher:ft.value.trim(),room:fr.value.trim(),d:un?null:+fd.value,s:un?null:s,e:un?null:x,color:fc.value,cred:cr};
+ if(mctx.mode==='add'){const c={id:nid(),...o};st.courses.push(c);undo.push({t:'add',id:c.id});save();renderCards();pop(cardEl(c.id))}
+ else{const c=st.courses.find(c=>c.id===mctx.id);if(c){undo.push({t:'edit',before:clone(c)});Object.assign(c,o);save();renderCards();pop(cardEl(c.id))}}
+ closeModal()});
+$('#fdel').onclick=()=>{const id=mctx&&mctx.id;closeModal();const el=cardEl(id);if(!el||busy)return;shred(id,ghostOf(el))};
+
+function ghostOf(el){const r=el.getBoundingClientRect(),g=el.cloneNode(true);g.className='card ghost';
+ g.style.cssText=`--c:${el.style.getPropertyValue('--c')};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.append(g);el.style.visibility='hidden';return g}
+
+const periodAt=(dc,y)=>{const rel=y-dc.getBoundingClientRect().top;let i=0;while(i<P.length-1&&rel>=TOP[i]+RH[i])i++;return rel<0?0:i};
+let mode=null,g={},selEl=null;
+function beginSel(){mode='sel';selEl=document.createElement('div');selEl.className='sel';g.col.append(selEl);drawSel()}
+function drawSel(){const a=Math.min(g.a,g.b),b=Math.max(g.a,g.b);selEl.style.top=TOP[a]+2+'px';selEl.style.height=TOP[b]+RH[b]-TOP[a]-4+'px';selEl.textContent=`${P[a][1]}–${P[b][2]}`}
+function overMachine(e){const a=shredder.getBoundingClientRect(),b=bin.getBoundingClientRect(),p=20;
+ return e.clientX>Math.min(a.left,b.left)-p&&e.clientX<Math.max(a.right,b.right)+p&&e.clientY>a.top-p&&e.clientY<b.bottom+p}
+function startDrag(e){mode='drag';const el=g.card;el.classList.remove('armed');const r=el.getBoundingClientRect();g.ox=e.clientX-r.left;g.oy=e.clientY-r.top;
+ const gh=el.cloneNode(true);gh.className='card ghost lift';gh.style.cssText=`--c:${el.style.getPropertyValue('--c')};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+ document.body.append(gh);el.style.opacity='.25';g.ghost=gh;machine.classList.add('ready')}
+async function dropBack(){busy=true;machine.classList.remove('hot','ready');const el=g.card,gh=g.ghost,T=el.getBoundingClientRect(),R=gh.getBoundingClientRect();
+ await gh.animate([{left:R.left+'px',top:R.top+'px'},{left:T.left+'px',top:T.top+'px'}],{duration:260,easing:'ease-out',fill:'forwards'}).finished;gh.remove();el.style.opacity='';busy=false}
+
+document.addEventListener('pointerdown',e=>{
+ if(busy||anyOpen())return;const dc=e.target.closest('.day,.tray');if(!dc)return;if(dc.classList.contains('tray')&&!e.target.closest('.card'))return;lastPT=e.pointerType;
+ const mouse=e.pointerType==='mouse';if(mouse&&e.button!==0)return;
+ const card=e.target.closest('.card');g={x:e.clientX,y:e.clientY,id:e.pointerId,card,col:dc};
+ if(card){if(mouse){mode='pend-card';e.preventDefault()}else{mode='wait-card';g.timer=setTimeout(()=>{mode='arm-card';card.classList.add('armed')},380)}}
+ else{g.d=+dc.dataset.d;g.a=g.b=periodAt(dc,e.clientY);if(mouse){e.preventDefault();beginSel()}else{mode='wait-sel';g.timer=setTimeout(beginSel,380)}}
+});
+window.addEventListener('pointermove',e=>{if(!mode||e.pointerId!==g.id)return;const dist=Math.hypot(e.clientX-g.x,e.clientY-g.y);
+ if(mode==='wait-card'||mode==='wait-sel'){if(dist>8){clearTimeout(g.timer);mode=null}return}
+ if((mode==='pend-card'&&dist>5)||(mode==='arm-card'&&dist>6))startDrag(e);
+ if(mode==='drag'){g.ghost.style.left=e.clientX-g.ox+'px';g.ghost.style.top=e.clientY-g.oy+'px';machine.classList.toggle('hot',overMachine(e))}
+ else if(mode==='sel'){g.b=periodAt(g.col,e.clientY);drawSel()}});
+window.addEventListener('pointerup',e=>{if(!mode||e.pointerId!==g.id)return;clearTimeout(g.timer);const m=mode;mode=null;
+ if(m==='sel'){selEl.remove();openModal('add',{d:g.d,s:Math.min(g.a,g.b),e:Math.max(g.a,g.b)})}
+ else if(m==='drag'){if(overMachine(e)){g.card.style.opacity='';g.card.style.visibility='hidden';shred(g.card.dataset.id,g.ghost)}else dropBack()}
+ else if(m==='arm-card'){g.card.classList.remove('armed');const c=st.courses.find(c=>c.id===g.card.dataset.id);if(c)openModal('edit',c)}});
+window.addEventListener('pointercancel',e=>{if(!mode||e.pointerId!==g.id)return;clearTimeout(g.timer);const m=mode;mode=null;
+ if(m==='sel')selEl.remove();else if(m==='drag')dropBack();else if(g.card)g.card.classList.remove('armed')});
+document.addEventListener('touchmove',e=>{if(mode==='sel'||mode==='drag'||mode==='arm-card')e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('.day,.tray'))return;e.preventDefault();
+ const card=e.target.closest('.card');if(card&&lastPT==='mouse'&&!busy&&!anyOpen()){const c=st.courses.find(c=>c.id===card.dataset.id);if(c)openModal('edit',c)}});
+document.addEventListener('keydown',e=>{if(anyOpen()){if(e.key==='Escape'&&wbg.hidden){closeModal();tbg.hidden=true;sbg.hidden=true}return}
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo()}});
+$('#undoBtn').onclick=doUndo;
+$('#resetBtn').onclick=()=>{if(busy)return;if(!st.courses.length){toast('課表已經是空的');return}undo.push({t:'reset',before:clone(st),msg:'已復原：清空'});st=fresh();save();renderCards();renderBin();toast('已清空課表，可按復原取消')};
+
+const tbg=$('#tbg'),sbg=$('#sbg'),wbg=$('#wbg');
+function anyOpen(){return !mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden}
+[tbg,sbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
+
+const FL=[fn,ft,fr];
+$('#form').addEventListener('keydown',e=>{const i=FL.indexOf(e.target);if(i<0||e.isComposing||e.keyCode===229)return;
+ const el=e.target,atEnd=el.selectionStart===el.value.length&&el.selectionEnd===el.value.length,atStart=el.selectionStart===0&&el.selectionEnd===0;
+ let to=-1;
+ if(e.key==='ArrowDown'||(e.key==='Enter'&&i<2)||(e.key==='ArrowRight'&&atEnd&&i<2))to=Math.min(i+1,2);
+ else if(e.key==='ArrowUp'||(e.key==='ArrowLeft'&&atStart&&i>0))to=Math.max(i-1,0);
+ if(to<0)return;e.preventDefault();if(to!==i){FL[to].focus();FL[to].select()}});
+
+const splitTerm=t=>{const m=/^(\d+)-(\d)$/.exec(t||'');const n=nowTerm();return m?{y:m[1],s:m[2]}:{y:String(n.y),s:String(n.s)}};
+const openTitle=()=>{if(busy)return;const v=splitTerm(st.title.term);$('#ty').value=v.y;$('#tsem').value=v.s;$('#tcls').value=st.title.cls;$('#terr').textContent='';tbg.hidden=false;setTimeout(()=>$('#ty').focus(),30)};
+$('#titleBtn').onclick=openTitle;$('#hTitle').onclick=openTitle;$('#hTitle').style.cursor='pointer';
+$('#tcancel').onclick=()=>tbg.hidden=true;
+$('#tform').addEventListener('submit',e=>{e.preventDefault();const y=$('#ty').value.trim(),cls=$('#tcls').value.trim();
+ if(!/^\d{2,3}$/.test(y)){$('#terr').textContent='學年度請填數字，例如 115';return}
+ const term=`${y}-${$('#tsem').value}`;
+ if(term!==st.title.term||cls!==st.title.cls){undo.push({t:'title',before:{...st.title}});st.title={term,cls};save();renderHead();toast('標題已更新')}
+ tbg.hidden=true});
+
+function openWelcome(){const n=nowTerm();$('#wy').value=n.y;$('#ws').value=n.s;wbg.hidden=false;setTimeout(()=>$('#wc').focus(),50)}
+['#wy','#wc'].forEach(q=>$(q).addEventListener('input',()=>$('#werr').textContent=''));
+$('#wform').addEventListener('submit',e=>{e.preventDefault();const y=$('#wy').value.trim(),cls=$('#wc').value.trim();
+ if(!/^\d{2,3}$/.test(y)){$('#werr').textContent='學年度請填數字，例如 115';$('#wy').focus();return}
+ if(!cls){$('#werr').textContent='請輸入班級';$('#wc').focus();return}
+ st.title={term:`${y}-${$('#ws').value}`,cls};save();renderHead();wbg.hidden=true;toast('在空白格子按住往下拖，就能新增第一堂課')});
+$('#wimp').onclick=()=>{let r;try{r=decode($('#wcode').value)}catch(e){$('#wcerr').textContent='分享碼不完整或格式不對';return}
+ st={title:r.title,courses:r.courses,bin:[]};save();renderCards();renderBin();wbg.hidden=true;toast(`已載入 ${r.courses.length} 門課`)};
+
+function encode(){const o={v:2,t:st.title,c:st.courses.map(c=>[c.name,c.teacher,c.room,c.d,c.s,c.e,c.color,credOf(c)])};
+ let b='';new TextEncoder().encode(JSON.stringify(o)).forEach(x=>b+=String.fromCharCode(x));return 'TT1.'+btoa(b)}
+function decode(str){const s=String(str).replace(/\s+/g,'');if(!s.startsWith('TT1.'))throw 0;
+ const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(4)),ch=>ch.charCodeAt(0))));
+ const ok=a=>Array.isArray(a)&&typeof a[0]==='string'&&a[0].trim()&&((a[3]==null&&a[4]==null&&a[5]==null)||([3,4,5].every(j=>Number.isInteger(a[j]))&&a[3]>=0&&a[3]<5&&a[4]>=0&&a[5]<P.length&&a[4]<=a[5]));
+ const courses=(Array.isArray(o.c)?o.c:[]).filter(ok).map((a,i)=>({id:nid()+i,name:a[0].trim().slice(0,60),teacher:String(a[1]||'').slice(0,60),room:String(a[2]||'').slice(0,40),d:a[3]??null,s:a[4]??null,e:a[5]??null,color:col(a[6]),cred:o.v===1?(a[7]===0?0:(a[3]==null?1:a[5]-a[4]+1)):(typeof a[7]==='number'&&a[7]>=0?Math.min(20,a[7]):(a[3]==null?1:a[5]-a[4]+1))}));
+ if(!courses.length)throw 0;
+ const title=o.t&&typeof o.t.term==='string'?{term:o.t.term.slice(0,20),cls:String(o.t.cls||'').slice(0,30)}:{...st.title};
+ return {title,courses}}
+function textPlan(){const t=st.title;let out=`${t.term} 課表${t.cls?' · '+t.cls:''}（${credits()} 學分）\n`;
+ DAYS.forEach((d,i)=>{const l=st.courses.filter(c=>c.d===i).sort((a,b)=>a.s-b.s);if(!l.length)return;
+  out+=`\n週${d}\n`+l.map(c=>`  ${P[c.s][1]}–${P[c.e][2]}  ${[c.name,c.teacher,c.room].filter(Boolean).join('／')}`).join('\n')+'\n'});
+ const u=st.courses.filter(c=>!timed(c));if(u.length)out+='\n未定時間\n'+u.map(c=>`  ${[c.name,c.teacher,c.room].filter(Boolean).join('／')}（${credOf(c)} 學分）`).join('\n')+'\n';return out}
+
+let lastCv=null;
+function mix(hex,t){const n=parseInt(col(hex).slice(1),16),f=v=>Math.round(v*t+11*(1-t));return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`}
+async function snap(){try{await document.fonts.ready}catch(e){}
+ const last=Math.max(9,...st.courses.filter(timed).map(c=>c.e)),W=980,L=80,R=20,HD=124,cw=(W-L-R)/5,H=HD+TOP[last]+RH[last]+44,sc=2;
+ const cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const x=cv.getContext('2d');x.scale(sc,sc);
+ const F=(w,s)=>`${w} ${s}px "Noto Sans TC",system-ui,sans-serif`;
+ const rr=(a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
+ const wrap=(t,mw)=>{const out=[];let cur='';for(const ch of t){if(cur&&x.measureText(cur+ch).width>mw){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);return out};
+ x.fillStyle='#101216';x.fillRect(0,0,W,H);x.textAlign='left';x.textBaseline='alphabetic';
+ const ttl=st.title.term?`${st.title.term} 課表`:'我的課表';x.font=F(700,32);x.fillStyle='#e9ebef';x.fillText(ttl,24,54);
+ const tw=x.measureText(ttl).width,ct=`${credits()} 學分`;x.font=F(500,16);const pw=x.measureText(ct).width+26;
+ x.fillStyle='rgba(156,184,255,.16)';rr(24+tw+14,30,pw,30,15);x.fill();x.fillStyle='#9cb8ff';x.fillText(ct,24+tw+27,51);
+ x.font=F(400,15);x.fillStyle='#8c93a0';x.fillText([st.title.cls,termText(st.title.term)].filter(Boolean).join(' · '),24,84);
+ x.textAlign='center';x.font=F(500,17);x.fillStyle='#c9cdd5';DAYS.forEach((d,i)=>x.fillText(d,L+cw*i+cw/2,HD-12));
+ for(let i=0;i<=last;i++){const y=HD+TOP[i],mid=y+RH[i]/2;x.strokeStyle='#272b33';x.lineWidth=1;x.beginPath();x.moveTo(10,y+.5);x.lineTo(W-R,y+.5);x.stroke();
+  x.fillStyle='#e9ebef';x.font=F(500,17);x.fillText(P[i][0],L/2,mid-4);x.fillStyle='#8c93a0';x.font=F(400,11);x.fillText(`${P[i][1]}–${P[i][2]}`,L/2,mid+14)}
+ DAYS.forEach((d,di)=>{const list=st.courses.filter(c=>c.d===di).sort((a,b)=>a.s-b.s||a.e-b.e);layout(list);
+  list.forEach(c=>{const bx=L+cw*di+c._k*cw/c._n+2,by=HD+TOP[c.s]+2,bw=cw/c._n-4,bh=TOP[c.e]+RH[c.e]-TOP[c.s]-4;
+   rr(bx,by,bw,bh,10);x.fillStyle=col(c.color);x.fill();x.lineWidth=1.5;x.strokeStyle=mix(c.color,.62);x.stroke();
+   const items=[];x.font=F(700,14);wrap(c.name,bw-10).forEach(t=>items.push([t,F(700,14),mix(c.color,.22),18]));
+   x.font=F(400,12);[c.teacher,c.room,`${P[c.s][1]}–${P[c.e][2]}`].filter(Boolean).forEach(v=>wrap(v,bw-10).forEach(t=>items.push([t,F(400,12),mix(c.color,.45),16])));
+   while(items.length>1&&items.reduce((n,it)=>n+it[3],0)>bh-8)items.pop();
+   let y=by+bh/2-items.reduce((n,it)=>n+it[3],0)/2;
+   items.forEach(([t,f,cc,lh])=>{x.font=f;x.fillStyle=cc;x.fillText(t,bx+bw/2,y+lh-4);y+=lh})})});
+ const un=st.courses.filter(c=>!timed(c));x.textAlign='left';x.font=F(400,13);x.fillStyle='#8c93a0';if(un.length)x.fillText('未定時間：'+un.map(c=>`${c.name}（${credOf(c)} 學分）`).join('、'),24,H-16);
+ lastCv=cv;return cv.toDataURL('image/png')}
+
+$('#shareBtn').onclick=async()=>{if(busy)return;$('#shcode').value=encode();$('#incode').value='';$('#inerr').textContent='';sbg.hidden=false;
+ const im=$('#shimg');im.removeAttribute('src');try{im.src=await snap()}catch(e){}};
+$('#sclose').onclick=()=>sbg.hidden=true;
+const copyText=async(t,ok,ta)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){if(ta){ta.focus();ta.select()}toast('無法自動複製，請手動複製')}};
+$('#cpCode').onclick=()=>copyText($('#shcode').value,'分享碼已複製',$('#shcode'));
+$('#cpTxt').onclick=()=>copyText(textPlan(),'文字課表已複製');
+$('#cpImg').onclick=async()=>{try{if(!lastCv||!window.ClipboardItem)throw 0;
+  await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((res,rej)=>lastCv.toBlob(b=>b?res(b):rej()))})]);toast('圖片已複製')}
+ catch(e){toast('這裡無法複製圖片，請長按或按右鍵另存')}};
+$('#incode').addEventListener('input',()=>$('#inerr').textContent='');
+$('#doImport').onclick=()=>{let r;try{r=decode($('#incode').value)}catch(e){$('#inerr').textContent='分享碼不完整或格式不對，請確認整段都有貼上';return}
+ undo.push({t:'reset',before:clone(st),msg:'已復原：匯入'});st={title:r.title,courses:r.courses,bin:st.bin};save();renderCards();renderBin();
+ sbg.hidden=true;toast(`已匯入 ${r.courses.length} 門課，可按復原取消`)};
+
+$('#tray').addEventListener('click',e=>{if(e.target.closest('#tadd')&&!busy)openModal('add',{d:null,s:null,e:null})});
+
+const bpop=$('#bpop');let bpick=null;
+const pickStrips=cid=>bin.querySelectorAll('.shred').forEach(n=>n.classList.toggle('pick',cid!=null&&n.dataset.cid===cid));
+function nearStrip(e){let best=null,bd=28*K();bin.querySelectorAll('.shred').forEach(n=>{const r=n.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=n}});return best}
+const courseOfBin=cid=>{const en=st.bin.find(b=>b.cid===cid);return en&&en.course||(undo.find(u=>u.t==='shred'&&u.course.id===cid)||{}).course};
+function closePop(){bpop.hidden=true;bpick=null;pickStrips(null)}
+const phys=new Map();let rafOn=false,lastP=null;
+function puff(px,py,radius,power){const k=K();bin.querySelectorAll('.shred').forEach(n=>{const r=n.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,d=Math.hypot(cx-px,cy-py);
+  if(d>radius*k)return;const f=(1-d/(radius*k))*power;let p=phys.get(n);if(!p){p={x:0,y:0,a:0,vx:0,vy:0,va:0};phys.set(n,p)}
+  const dir=cx>=px?1:-1;p.vx+=dir*f*(0.35+Math.random()*.4);p.vy-=f*(0.8+Math.random()*.5);p.va+=(Math.random()-.5)*f*3});
+ if(!rafOn){rafOn=true;requestAnimationFrame(step)}}
+function step(){let moving=false;const top=-bin.clientHeight*.55;
+ phys.forEach((p,n)=>{if(!n.isConnected){phys.delete(n);return}
+  p.vy+=0.22-p.y*0.012;p.vx+=-p.x*0.02;p.va+=-p.a*0.02;p.vx*=0.93;p.vy*=0.93;p.va*=0.9;
+  p.x+=p.vx;p.y+=p.vy;p.a+=p.va;if(p.y>0){p.y=0;p.vy*=-0.25}if(p.y<top){p.y=top;p.vy=Math.abs(p.vy)*.3}
+  if(Math.abs(p.x)+Math.abs(p.y)+Math.abs(p.a)+Math.abs(p.vx)+Math.abs(p.vy)<0.15){n.style.translate='';n.style.rotate='';phys.delete(n);return}
+  moving=true;n.style.translate=`${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`;n.style.rotate=`${p.a.toFixed(2)}deg`});
+ if(moving&&!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(step);else{rafOn=false;if(!moving)return;phys.forEach((p,n)=>{n.style.translate='';n.style.rotate=''});phys.clear()}}
+bin.addEventListener('pointermove',e=>{if(busy||mode)return;
+ if(lastP){const v=Math.hypot(e.clientX-lastP.x,e.clientY-lastP.y);if(v>1.5)puff(e.clientX,e.clientY,48,Math.min(v,24)*.16)}
+ lastP={x:e.clientX,y:e.clientY};if(!bpick){const s=nearStrip(e);pickStrips(s?s.dataset.cid:null)}});
+bin.addEventListener('pointerdown',e=>{if(!busy&&!mode)puff(e.clientX,e.clientY,80,4.2)});
+bin.addEventListener('pointerleave',()=>{lastP=null;if(!bpick)pickStrips(null)});
+bin.addEventListener('click',e=>{if(busy||mode)return;const s=nearStrip(e);if(!s){closePop();return}
+ const cid=s.dataset.cid,en=st.bin.find(b=>b.cid===cid);if(!en)return;const c=courseOfBin(cid);
+ bpick=cid;pickStrips(cid);$('#bpName').textContent=c?c.name:'已碎掉的課程';
+ $('#bpInfo').textContent=`${en.strips.length} 張碎片`+(c?(timed(c)?` · 週${DAYS[c.d]} ${P[c.s][1]}–${P[c.e][2]}`:' · 未定時間'):'');
+ $('#bpRestore').hidden=!c;bpop.hidden=false;
+ const B=bin.getBoundingClientRect(),w=bpop.offsetWidth,h=bpop.offsetHeight;if(B.left-w-12>=8){bpop.style.left=B.left-w-12+'px';bpop.style.top=Math.max(8,Math.min(e.clientY-h/2,innerHeight-h-8))+'px'}else{bpop.style.left=Math.max(8,Math.min(B.left+B.width/2-w/2,innerWidth-w-8))+'px';bpop.style.top=Math.max(8,B.top-h-10)+'px'}});
+document.addEventListener('pointerdown',e=>{if(bpick&&!e.target.closest('#bpop')&&!e.target.closest('#bin'))closePop()},true);
+$('#bpRestore').onclick=()=>{if(busy||!bpick)return;const cid=bpick,c=courseOfBin(cid);closePop();if(!c)return;
+ const i=undo.findIndex(u=>u.t==='shred'&&u.course.id===cid);if(i>=0)undo.splice(i,1);
+ unshred({course:clone(c)}).then(()=>toast(`「${c.name}」已還原`))};
+$('#bpToss').onclick=async()=>{if(busy||!bpick)return;const cid=bpick;closePop();const idx=st.bin.findIndex(b=>b.cid===cid);if(idx<0)return;
+ busy=true;const els=[...bin.querySelectorAll('.shred')].filter(n=>n.dataset.cid===cid);
+ await Promise.all(els.map((n,i)=>n.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 34px'}],{duration:320,delay:i*20,fill:'forwards'}).finished));
+ const [entry]=st.bin.splice(idx,1);undo.push({t:'discard',entry});save();renderBin();busy=false;toast('碎紙片已丟掉，可按復原')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bpick)closePop()});
+
+renderCards();renderBin();
+if(firstRun)openWelcome();
+}
+</script>
+</body>
+</html>
