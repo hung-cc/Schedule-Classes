@@ -49,16 +49,20 @@ button{font:inherit;color:inherit}
   </div>
   <div class="acts">
     <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享</button>
+    <button class="btn" id="saveBtn" title="儲存並下載備份檔"><i class="ti ti-device-floppy" aria-hidden="true"></i>儲存</button>
     <button class="btn" id="undoBtn" title="復原 (Ctrl+Z)"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>復原</button>
     <button class="btn" id="resetBtn" title="清空所有課程"><i class="ti ti-eraser" aria-hidden="true"></i>清空</button>
   </div>
 </header>
 <p class="hint">空白處<b>按住拖曳</b>決定時長來新增課程 · 卡片按<b>右鍵</b>（手機長按）編輯 · 把卡片<b>拖進碎紙機</b>刪除 · 點<b>碎紙片</b>可以還原或丟掉 · <b>Ctrl+Z</b> 復原</p>
+<p class="saved" id="saved"></p>
 <p class="warn" id="warn"></p>
+<style>.saved{max-width:1240px;margin:-6px auto 0;padding:0 max(3vw,14px) 10px;font-size:12px;color:#7fcf98}.saved:empty{display:none}</style>
 
 <style>
 .wrap{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px;align-items:flex-start}
-.board{flex:1}
+.board{flex:1;max-width:860px}
+.card b{font-size:14px!important}
 .tt{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));column-gap:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dh{text-align:center;font-size:17px;color:#c9cdd5;padding:4px 0 10px}
 .times{grid-column:1}
@@ -196,6 +200,8 @@ button{font:inherit;color:inherit}
     <label>班級<input id="wc" autocomplete="off" placeholder="例如：資工二甲"></label>
     <span class="err" id="werr"></span>
     <div class="mbtns"><button type="submit" class="btn pri">開始排課</button></div>
+    <h3 class="wh">或從備份檔繼續</h3>
+    <div class="mbtns" style="justify-content:flex-start"><label class="btn" style="display:inline-flex"><i class="ti ti-file-upload" aria-hidden="true"></i>開啟備份檔<input type="file" class="bkfile" accept=".json,application/json" hidden></label></div>
     <h3 class="wh">或用同學的分享碼開始</h3>
     <textarea id="wcode" rows="3" placeholder="貼上分享碼"></textarea>
     <span class="err" id="wcerr"></span>
@@ -245,6 +251,9 @@ button{font:inherit;color:inherit}
     <p class="note">把分享碼傳給同學，對方在這個網頁按「分享」貼上就能載入一模一樣的課表（含顏色與自訂課程）。</p>
     <textarea id="shcode" readonly rows="3"></textarea>
     <div class="brow"><button class="btn" id="cpCode"><i class="ti ti-copy" aria-hidden="true"></i>複製分享碼</button></div>
+    <h3>備份檔</h3>
+    <p class="note">按上方「儲存」會下載一個備份檔；換電腦或清掉瀏覽器資料後，從這裡開啟就能還原。</p>
+    <div class="brow"><label class="btn"><i class="ti ti-file-upload" aria-hidden="true"></i>開啟備份檔<input type="file" class="bkfile" accept=".json,application/json" hidden></label></div>
     <h3>匯入分享碼</h3>
     <textarea id="incode" rows="3" placeholder="貼上同學傳來的分享碼"></textarea>
     <span class="err" id="inerr"></span>
@@ -263,7 +272,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=[['1','08:10','09:00'],['2','09:10','10:00'],['3','10:10','11:00'],['4','11:10','12:00'],['N','12:10','13:00'],['5','13:10','14:00'],['6','14:10','15:00'],['7','15:10','16:00'],['8','16:10','17:00'],['9','17:10','18:00'],['A','18:30','19:20'],['B','19:20','20:10'],['C','20:20','21:10'],['D','21:10','22:00']];
 const DAYS=['一','二','三','四','五'];
-const RH=P.map(p=>p[0]==='N'?52:64);const TOP=[];let acc=0;RH.forEach(h=>{TOP.push(acc);acc+=h});const TOTAL=acc;
+const RH=P.map(p=>p[0]==='N'?56:84);const TOP=[];let acc=0;RH.forEach(h=>{TOP.push(acc);acc+=h});const TOTAL=acc;
 const PAL=['#c2a2ad','#b9a0c2','#a4c6a1','#c4b6a0','#a3b5c6','#a4c6c3','#e0b277','#e8a898','#9fbbe0','#cfcf8f','#bba8e6','#eab6cb'];
 const UNT=[['體育','#a4c6c3'],['專題製作(二)','#cfcf8f']].map((a,i)=>({id:'u'+i,name:a[0],teacher:'',room:'',d:null,s:null,e:null,color:a[1],cred:1}));
 
@@ -279,7 +288,9 @@ let st,undo=[],busy=false,lastPT='mouse';
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.courses)){st={title:j.title||{...DTITLE},courses:j.courses,bin:j.bin||[]};undo=j.undo||[];if(!j.v2&&j.title&&j.title.cls==='工管三乙')UNT.forEach(u=>{if(!st.courses.some(c=>c.name===u.name))st.courses.push(clone(u))})}}catch(e){}
 if(!st){st={title:{...DTITLE},courses:[],bin:[]};firstRun=true}
 st.courses.forEach(c=>{if(c.cred===undefined){c.cred=c.cr===false?0:(timed(c)?hours(c):1);delete c.cr}});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({v2:1,title:st.title,courses:st.courses,bin:st.bin,undo:undo.slice(-60)}))}catch(e){}};
+let saveOk=true;
+const stamp=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({v2:1,title:st.title,courses:st.courses,bin:st.bin,undo:undo.slice(-60)}));saveOk=true;const n=document.getElementById('saved');if(n)n.textContent=`✓ 已自動儲存在這個瀏覽器 · ${stamp()}`}catch(e){saveOk=false;const n=document.getElementById('saved');if(n)n.textContent='這個瀏覽器不能自動儲存，請按「儲存」下載備份檔'}};
 const credOf=c=>typeof c.cred==='number'?c.cred:hours(c);
 const credits=()=>Math.round(st.courses.reduce((n,c)=>n+credOf(c),0)*10)/10;
 const termText=t=>{const m=/^(\d+)-(\d)$/.exec(t);return m?`${m[1]} 學年度第 ${m[2]} 學期`:t};
@@ -578,7 +589,19 @@ $('#bpToss').onclick=async()=>{if(busy||!bpick)return;const cid=bpick;closePop()
  const [entry]=st.bin.splice(idx,1);undo.push({t:'discard',entry});save();renderBin();busy=false;toast('碎紙片已丟掉，可按復原')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bpick)closePop()});
 
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+$('#saveBtn').onclick=()=>{save();
+ const t=st.title,name=`課表備份-${t.term||'未命名'}${t.cls?'-'+t.cls:''}.json`.replace(/[\\/:*?"<>|]/g,'_');
+ try{const blob=new Blob([JSON.stringify({app:'schedule-classes',v:2,saved:new Date().toISOString(),code:encode()},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}catch(e){}
+ toast(saveOk?'已儲存，並下載備份檔':'已下載備份檔')};
+document.querySelectorAll('.bkfile').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+ let r;try{const j=JSON.parse(await f.text());r=decode(j.code||'')}catch(e){toast('這不是課表備份檔');return}
+ if(!wbg.hidden){st={title:r.title,courses:r.courses,bin:[]};wbg.hidden=true}
+ else{undo.push({t:'reset',before:clone(st),msg:'已復原：開啟備份檔'});st={title:r.title,courses:r.courses,bin:st.bin};sbg.hidden=true}
+ save();renderCards();renderBin();toast(`已從備份檔載入 ${r.courses.length} 門課`)}));
 renderCards();renderBin();
+if(!firstRun)$('#saved').textContent=`✓ 課表已存在這個瀏覽器，關掉再開也會在`;
 if(firstRun)openWelcome();
 }
 </script>
