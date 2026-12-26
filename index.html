@@ -856,7 +856,7 @@ function showPreview(list,fromImg){gparsed=list;$('#gperr').textContent='';
  const q=(k,i)=>$('#gprev').querySelector(`[data-${k}="${i}"]`).value;
  $('#gpadd').onclick=()=>{const L=[...$('#gprev').querySelectorAll('[data-pi]:checked')].map(n=>{const i=+n.dataset.pi;const sc=q('ps',i).trim();return {name:q('pn',i).trim(),credit:parseFloat(q('pc',i))||0,type:q('pt',i),term:q('pterm',i).trim(),score:sc===''?null:+sc}}).filter(x=>x.name);
   const n=addDone(L);$('#gprev').innerHTML='';$('#gpt').value='';$('#gpaste').hidden=true;$('#gocr').textContent='';toast(`已加入 ${n} 門已修課程`)}}
-$('#gparse').onclick=async()=>{const t=$('#gpt').value;const tat=parseTAT(t);if(tat.length){$('#gocr').textContent='用課號比對學校課程資料中…';showPreview(await resolveIds(tat,$('#gocr')),false);$('#gocr').textContent=''}else showPreview(parseTranscript(t),false)};
+$('#gparse').onclick=async()=>{const t=$('#gpt').value;const tat=parseTAT(t).length?parseTAT(t):parseGrid(t);if(tat.length){$('#gocr').textContent='用課號比對學校課程資料中…';showPreview(await resolveIds(tat,$('#gocr')),false);$('#gocr').textContent=''}else showPreview(parseTranscript(t),false)};
 const OCRFIX={g:'9',q:'9',s:'5',S:'5',o:'0',O:'0',l:'1',I:'1',B:'8',Z:'2',z:'2'};
 function fixNum(t){if(!/\d/.test(t)||!/^[0-9gqsSoOlIBZz]{1,3}$/.test(t))return null;const v=+[...t].map(c=>OCRFIX[c]||c).join('');return v>=0&&v<=100?v:null}
 function parseTAT(text){const L=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];let buf=[];
@@ -867,12 +867,24 @@ function parseTAT(text){const L=text.split(/\r?\n/).map(x=>x.trim()).filter(Bool
   const nl=buf.find(x=>/[\u4e00-\u9fff]{2,}/.test(x))||'';const name=(nl.match(/\S*[\u4e00-\u9fff]\S*/)||[''])[0];
   out.push({id:m[1],code,name,score});buf=[]}
  return out}
-async function resolveIds(list,stat){const t=curTerm(),y0=+gd.yr||(+t.y-4),terms=[];for(let y=+t.y;y>=y0;y--)['2','1'].forEach(s=>{if(y<+t.y||+s<=+t.s)terms.push(`${y}/${s}`)});
- const res=list.map(r=>({name:fixName(r.name),credit:0,type:guessType(r.name),term:'',score:r.score,pass:r.score==null||r.score>=60,_id:r.id}));
- res.forEach(r=>r.pass=r.score==null||r.score>=60);
+function parseGridNums(nums,text){const tm=/(\d{2,3})\s*學\s*年\s*度?\s*第?\s*([12])\s*學\s*期/.exec(text);const term=tm?`${tm[1]}-${tm[2]}`:'';const out=[];
+ nums.split(/\r?\n/).forEach(l=>{const tk=l.trim().split(/\s+/).map(x=>x.replace(/^E+/,'')).flatMap(x=>{const m=/^(\d{2}[0-9E]\d{4})([12])$/.exec(x);return m?[m[1],m[2]]:[x]}).filter(Boolean);
+  const ci=tk.findIndex(x=>/^\d{2}[0-9E]\d{4}$/.test(x));const id=/^\d{6}$/.test(tk[0]||'')?tk[0]:(ci>0?tk.slice(0,ci).find(x=>/^\d{6}$/.test(x))||'':'');
+  if(ci<0&&!id)return;const code=ci>=0?tk[ci]:'';let credit=null,score=null;
+  for(let i=Math.max(ci,0)+1;i<tk.length;i++){const m=/(\d{1,2})\.(\d)\d?E?$/.exec(tk[i]);if(m&&+m[1]<=12){credit=+(m[1].slice(-1)+'.'+m[2]);const nx=tk.slice(i+1).map(x=>(/^(\d{1,3})/.exec(x)||[])[1]).find(v=>v!=null&&+v<=100);if(nx!=null)score=+nx;break}}
+  const tl=text.split(/\r?\n/).find(x=>(code&&x.includes(code))||(id&&x.includes(id)))||'';const fail=/\d\.\d\s*#?\s+[WF]\b/.test(tl);
+  out.push({id,code,name:'',score:fail?null:score,credit,term,fail})});return out}
+function parseGrid(text){const out=[];const tm=/(\d{2,3})\s*學\s*年\s*度?\s*第?\s*([12])\s*學\s*期/.exec(text);const term=tm?`${tm[1]}-${tm[2]}`:'';
+ text.split(/\r?\n/).forEach(l=>{const m=/^\D{0,3}(\d{6})(?!\d)/.exec(l.trim());if(!m)return;const t=l.replace(/#/g,' ');
+  const sm=/(\d{1,2}[.,]\d)\s+(\d{1,3}|[PFWN])(?![\d.])/.exec(t);let score=null,credit=null,fail=false;
+  if(sm){credit=+sm[1].replace(',','.');if(/\d/.test(sm[2])){score=+sm[2];if(score>100)score=null}else fail=/[FW]/.test(sm[2])}
+  out.push({id:m[1],name:'',score,credit,term,fail})});return out}
+async function resolveIds(list,stat){const t=curTerm(),y0=+gd.yr||(+t.y-4);let terms=[];for(let y=+t.y;y>=y0;y--)['2','1'].forEach(s=>{if(y<+t.y||+s<=+t.s)terms.push(`${y}/${s}`)});
+ const hints=[...new Set(list.map(r=>r.term).filter(Boolean).map(x=>x.replace('-','/')))];terms=hints.concat(terms.filter(x=>!hints.includes(x)));
+ const res=list.map(r=>({name:r.name?fixName(r.name):'課號 '+(r.id||r.code),credit:r.credit||0,type:r.name?guessType(r.name):'',term:'',score:r.score,pass:!r.fail&&(r.score==null||r.score>=60),_id:r.id,_c:r.code||'',_t:r.term||''}));
  for(const tm of terms){if(res.every(r=>r.term))break;if(stat)stat.textContent=`用課號比對學校課程資料中（${tm.replace('/','-')}）…`;let all;try{all=await getJSON(`${tm}/main.json`)}catch(e){continue}
-  const by=new Map(all.map(x=>[x.id,x]));res.forEach(r=>{if(r.term)return;const x=by.get(r._id);if(x){r.name=x.name.zh;r.credit=parseFloat(x.credit)||0;r.type=x.courseType||r.type;r.term=tm.replace('/','-')}})}
- return res}
+  const by=new Map(all.map(x=>[x.id,x])),byc=new Map();all.forEach(x=>{if(!byc.has(x.code))byc.set(x.code,x)});res.forEach(r=>{if(r.term)return;if(r._t&&tm.replace('/','-')!==r._t&&r._c&&!r._id)return;const x=by.get(r._id)||(r._c&&r._t&&tm.replace('/','-')===r._t?byc.get(r._c):null);if(x){r.name=x.name.zh;r.credit=parseFloat(x.credit)||r.credit||0;r.type=x.courseType||r.type;r.term=tm.replace('/','-')}})}
+ res.forEach(r=>{if(!r.term)r.term=r._t});return res}
 $('#importBtn').onclick=()=>{if(!busy)openImport()};
 ibg.addEventListener('pointerdown',e=>{if(e.target===ibg)ibg.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ibg.hidden=true});
@@ -966,13 +978,13 @@ async function prepImage(file){const bm=await createImageBitmap(file,{imageOrien
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,0,0);
  const im=x.getImageData(0,0,W,H),d=im.data,dark=new Uint8Array(W*H);let sum=0;
  for(let i=0;i<d.length;i+=4)sum+=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
- const mean=sum/(W*H),inv=mean<128;
- for(let i=0,j=0;i<d.length;i+=4,j++){const g=inv?255-Math.max(d[i],d[i+1],d[i+2]):Math.min(d[i],d[i+1],d[i+2]);d[i]=g;dark[j]=g<160?1:0}
+ const mean=sum/(W*H),inv=mean<128,TH=inv?160:120;
+ for(let i=0,j=0;i<d.length;i+=4,j++){const g=inv?255-Math.max(d[i],d[i+1],d[i+2]):Math.min(d[i],d[i+1],d[i+2]);d[i]=g;dark[j]=g<TH?1:0}
  const dark0=dark.slice();const lines=[];for(let y=0;y<H;y++){let run=0,m=0;for(let k=0;k<W;k++){run=dark[y*W+k]?run+1:0;if(run>m)m=run}if(m>W*.15){lines.push(y);for(let k=0;k<W;k++)if(dark[y*W+k]){dark[y*W+k]=0;d[(y*W+k)*4]=255}}}
  const ys=[];lines.forEach(y=>{if(!ys.length||y-ys[ys.length-1]>3)ys.push(y)});const gaps=ys.slice(1).map((y,i)=>y-ys[i]).sort((a,b)=>a-b);
  const gg=gaps.filter(g=>g>=12);if(ys.length>=3&&gg.length){const vt=Math.max(gg[Math.floor(gg.length/2)]*1.3,H*.08);for(let k=0;k<W;k++){let run=0,m=0;for(let y=0;y<H;y++){run=dark0[y*W+k]?run+1:0;if(run>m)m=run}if(m>vt)for(let y=0;y<H;y++)if(dark0[y*W+k])d[(y*W+k)*4]=255}}
- for(let i=0;i<d.length;i+=4){const v=d[i]<160?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}x.putImageData(im,0,0);
- const sc=W<1200?Math.min(3,2000/W):1;if(sc===1)return c;const o=document.createElement('canvas');o.width=Math.round(W*sc);o.height=Math.round(H*sc);const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,0,0,o.width,o.height);return o}
+ for(let i=0;i<d.length;i+=4){const v=d[i]<TH?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}x.putImageData(im,0,0);
+ const sc=W<1200?Math.min(3,2600/W):1;if(sc===1)return c;const o=document.createElement('canvas');o.width=Math.round(W*sc);o.height=Math.round(H*sc);const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,0,0,o.width,o.height);return o}
 
 $('#gimg').addEventListener('change',async()=>{const f=$('#gimg').files&&$('#gimg').files[0];$('#gimg').value='';if(!f)return;const out=$('#gocr');$('#gperr').textContent='';
  try{out.textContent='整理照片中…';const img=await prepImage(f);
@@ -987,9 +999,13 @@ $('#gimg').addEventListener('change',async()=>{const f=$('#gimg').files&&$('#gim
     const L=Math.round(img.width*.68);const r2=await w.recognize(img,{rectangle:{left:L,top:0,width:img.width-L,height:img.height}});
     const words=(r2.data.words||[]).filter(x=>/^\d{1,3}$/.test(x.text.trim())&&+x.text<=100);
     blocks.forEach((b,i)=>{const c=words.filter(x=>{const cy=(x.bbox.y0+x.bbox.y1)/2;return cy>b.top&&cy<b.bot}).sort((a,b2)=>(b2.bbox.y1-b2.bbox.y0)-(a.bbox.y1-a.bbox.y0))[0];if(c)tat[i].score=+c.text.trim()})}}
+  let gridNums=[];
+  if(!tat.length&&(/學\s*年\s*度/.test(text)||(text.match(/\b\d{2}[0-9E]\d{4}\b/g)||[]).length>=2)){out.textContent='讀取課號、學分和成績中…';
+   await w.setParameters({tessedit_char_whitelist:'0123456789.E',tessedit_pageseg_mode:'6'});const r3=await w.recognize(img);gridNums=parseGridNums(r3.data.text,text)}
   await w.terminate();
   if(tat.length){out.textContent='用課號比對學校課程資料中…';showPreview(await resolveIds(tat,out),true);out.textContent='辨識完成，課名和學分已用課號對照學校資料，請檢查分數。'}
-  else showPreview(parseTranscript(text).map(x=>{const n=fixName(x.name);return {...x,name:n,type:guessType(n)||x.type}}),true)}
+  else{const grid=gridNums.length?gridNums:parseGrid(text);if(grid.length){out.textContent='用課號比對學校課程資料中…';showPreview(await resolveIds(grid,out),true);out.textContent='辨識完成，課名和學分已用課號對照學校資料，請檢查分數。'}
+  else showPreview(parseTranscript(text).map(x=>{const n=fixName(x.name);return {...x,name:n,type:guessType(n)||x.type}}),true)}}
  catch(e){out.textContent='';$('#gperr').textContent='文字辨識失敗，請確認網路，或改用貼上文字'}});
 $('#fty').innerHTML=typeOpts('');
 if(location.hash==='#grad')setTimeout(()=>showPage('grad'),0);
