@@ -71,7 +71,7 @@ button{font:inherit;color:inherit}
 .lcode summary{font-size:13px;color:var(--mut);cursor:pointer;padding:4px 0}.lcode textarea{margin-top:6px;width:100%}
 .gtop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.gtop .osp{flex:1}
 .gcode{font:700 20px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--acc);padding:4px 8px;border:1px dashed #3a4150;cursor:pointer}
-.gin{width:8.5em;min-height:34px!important;font:15px ui-monospace,monospace!important;text-transform:uppercase;letter-spacing:.08em}
+.gin{width:12em;min-height:34px!important;font:14px ui-monospace,monospace!important}
 .gdet{border-top:1px solid #22262d}
 .gdet summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;cursor:pointer}
 .gdet summary::-webkit-details-marker{display:none}
@@ -283,7 +283,7 @@ button{font:inherit;color:inherit}
     <h3 class="wh">或從備份檔繼續</h3>
     <div class="mbtns" style="justify-content:flex-start"><label class="btn" style="display:inline-flex"><i class="ti ti-file-upload" aria-hidden="true"></i>開啟備份檔<input type="file" class="bkfile" accept=".json,application/json" hidden></label></div>
     <h3 class="wh">或用同學的分享碼開始</h3>
-    <textarea id="wcode" rows="2" placeholder="輸入 6 碼分享碼"></textarea>
+    <textarea id="wcode" rows="2" placeholder="貼上分享碼"></textarea>
     <span class="err" id="wcerr"></span>
     <div class="mbtns"><button type="button" class="btn" id="wimp"><i class="ti ti-download" aria-hidden="true"></i>用分享碼開始</button></div>
   </form>
@@ -328,13 +328,13 @@ button{font:inherit;color:inherit}
       <button class="btn" id="cpTxt"><i class="ti ti-align-left" aria-hidden="true"></i>複製文字課表</button>
     </div>
     <h3>分享碼</h3>
-    <div class="brow" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="gcode big" id="shshort">產生中…</span><button class="btn" id="cpCode"><i class="ti ti-copy" aria-hidden="true"></i>複製分享碼</button></div>
-    <details class="lcode"><summary>沒有網路時用的長分享碼</summary><textarea id="shcode" readonly rows="3"></textarea></details>
+    <textarea id="shcode" readonly rows="3"></textarea>
+    <div class="brow"><button class="btn" id="cpCode"><i class="ti ti-copy" aria-hidden="true"></i>複製分享碼</button></div>
     <h3>備份檔</h3>
     <p class="note">按上方「儲存」會下載一個備份檔；換電腦或清掉瀏覽器資料後，從這裡開啟就能還原。</p>
     <div class="brow"><label class="btn"><i class="ti ti-file-upload" aria-hidden="true"></i>開啟備份檔<input type="file" class="bkfile" accept=".json,application/json" hidden></label></div>
     <h3>匯入分享碼</h3>
-    <textarea id="incode" rows="2" placeholder="輸入 6 碼分享碼，或貼上長分享碼"></textarea>
+    <textarea id="incode" rows="2" placeholder="貼上同學傳來的分享碼"></textarea>
     <span class="err" id="inerr"></span>
     <div class="mbtns">
       <button class="btn" id="doImport"><i class="ti ti-download" aria-hidden="true"></i>匯入</button>
@@ -396,8 +396,7 @@ button{font:inherit;color:inherit}
     <span class="err" id="gerr"></span>
     <div class="gtop"><p class="saved gsv" id="gsaved">✓ 已自動儲存</p><span class="osp"></span>
       <button type="button" class="tlink" id="gshareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享碼</button>
-      <span class="gcode" id="gcode" hidden></span>
-      <input id="gin" class="gin" maxlength="8" placeholder="輸入分享碼" autocomplete="off" aria-label="輸入分享碼">
+      <input id="gin" class="gin" placeholder="貼上分享碼" autocomplete="off" aria-label="貼上分享碼">
       <button type="button" class="tlink" id="gimpBtn">匯入</button><button type="button" class="tlink" id="gundoImp" hidden>復原匯入</button></div>
     <div id="gsum"></div>
     <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div></div>
@@ -456,7 +455,7 @@ button{font:inherit;color:inherit}
 .foot button{background:none;border:0;color:#8c93a0;text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 <div class="cbar" id="cbar" hidden role="region" aria-label="Cookie 與本機儲存說明">
-  <p><b>Cookie 與本機儲存說明</b>　大家排課表不使用追蹤或廣告 Cookie。你的課表、已修課程和分數存在這台裝置的瀏覽器裡（本機儲存），除非你主動產生分享碼，否則不會上傳。你也可以選擇不儲存。</p>
+  <p><b>Cookie 與本機儲存說明</b>　大家排課表不使用追蹤或廣告 Cookie。你的課表、已修課程和分數存在這台裝置的瀏覽器裡（本機儲存），不會上傳到任何伺服器。你也可以選擇不儲存。</p>
   <div class="row"><button type="button" class="btn pri" id="cyes">同意並自動儲存</button><button type="button" class="btn" id="cno">不同意（不儲存資料）</button><button type="button" class="tlink" id="cmore">詳細說明</button></div>
 </div>
 <div class="mbg" id="pbg" hidden>
@@ -465,15 +464,14 @@ button{font:inherit;color:inherit}
     <h3>我們存了什麼</h3>
     <ul>
       <li>你的課表、碎紙收集箱、復原紀錄，以及畢業學分頁的已修課程、分數和系所設定。</li>
-      <li>這些資料用瀏覽器的「本機儲存」（localStorage）存在你這台裝置上，開發者看不到。只有你產生分享碼的那一份會存到網站的儲存空間。</li>
+      <li>這些資料用瀏覽器的「本機儲存」（localStorage）存在你這台裝置上，網站沒有資料庫，開發者看不到你的資料。</li>
       <li>另外會記住你在這個說明的選擇（同意或不同意）。</li>
     </ul>
     <h3>不做的事</h3>
     <ul>
       <li>不使用追蹤 Cookie、廣告 Cookie，也沒有流量分析。</li>
       <li>成績單照片的文字辨識在你的裝置上執行，照片不會上傳。</li>
-      <li>按「分享碼」時，課表或修課紀錄（含分數）會上傳到網站的儲存空間（Vercel Blob），換成 6 碼的分享碼。任何拿到這 6 碼的人都能讀取內容，請只傳給你信任的人。</li>
-      <li>課表圖片只有在你自己存下、傳出去時才會給別人。</li>
+      <li>分享碼本身就包含資料（壓縮過），不會存到伺服器；課表圖片和分享碼只有在你自己傳出去時才會給別人。分享碼裡的修課紀錄含分數，請只傳給你信任的人。</li>
     </ul>
     <h3>會連到的第三方服務</h3>
     <ul>
@@ -760,20 +758,21 @@ async function snap(){try{await document.fonts.ready}catch(e){}
  const un=st.courses.filter(c=>!timed(c));x.textAlign='left';x.font=F(400,13);x.fillStyle='#8c93a0';if(un.length)x.fillText('未定時間：'+un.map(c=>`${c.name}（${credOf(c)} 學分）`).join('、'),24,H-16);
  lastCv=cv;return cv.toDataURL('image/png')}
 
-const SHARE_API=/(^|\.)dajiapaikebiao\.vercel\.app$|schedule-classes.*\.vercel\.app$/.test(location.hostname)?'/api/share':'https://dajiapaikebiao.vercel.app/api/share';
-async function makeShort(kind,data){const r=await fetch(SHARE_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,data})});if(!r.ok)throw new Error('http');return (await r.json()).code}
-async function readShort(c){const r=await fetch(`${SHARE_API}?c=${encodeURIComponent(c)}`);if(r.status===404)throw new Error('notfound');if(!r.ok)throw new Error('http');return r.json()}
-const cleanCode=v=>String(v||'').replace(/[\s-]/g,'').toUpperCase();const isShort=v=>/^[A-Z0-9]{6}$/.test(cleanCode(v));
-async function decodeAny(v){if(isShort(v)){const j=await readShort(cleanCode(v));if(j.kind!=='tt')throw new Error('kind');return decode(j.data.code)}return decode(v)}
-const codeErr=e=>e&&e.message==='notfound'?'找不到這個分享碼，請確認 6 個字有沒有打錯':e&&e.message==='kind'?'這是畢業學分的分享碼，請到「畢業學分」頁匯入':e&&e.message==='http'?'連不到伺服器，請確認網路':'分享碼不完整或格式不對';
-let lastShare={k:'',c:''};
-$('#shareBtn').onclick=async()=>{if(busy)return;const lc=encode();$('#shcode').value=lc;$('#incode').value='';$('#inerr').textContent='';sbg.hidden=false;
- const sh=$('#shshort');if(lastShare.k===lc){sh.textContent=lastShare.c;sh.dataset.c=lastShare.c}else{sh.textContent='產生中…';delete sh.dataset.c;
-  makeShort('tt',{code:lc}).then(c=>{lastShare={k:lc,c};sh.textContent=c;sh.dataset.c=c}).catch(()=>{sh.textContent='連不到伺服器，請用下方長分享碼';$('.lcode').open=true})}
+const b64u=u8=>{let b='';for(let i=0;i<u8.length;i+=0x8000)b+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s2=>Uint8Array.from(atob(s2.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function zip(str){if(!window.CompressionStream)return null;const cs=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));return new Uint8Array(await new Response(cs).arrayBuffer())}
+async function unzip(u8){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}
+async function packCode(prefix,obj){const j=JSON.stringify(obj);const z=await zip(j);return z?`${prefix}.${b64u(z)}`:null}
+async function unpackCode(v,prefix){const s2=String(v||'').replace(/\s+/g,'');if(!s2.startsWith(prefix+'.'))return null;return JSON.parse(await unzip(ub64(s2.slice(prefix.length+1))))}
+async function shareCode(){const long=encode();try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(long.slice(4)),c=>c.charCodeAt(0))));return (await packCode('T2',o))||long}catch(e){return long}}
+async function decodeAny(v){const s2=String(v||'').replace(/\s+/g,'');if(s2.startsWith('G2.'))throw new Error('kind');
+ if(s2.startsWith('T2.')){const o=await unpackCode(s2,'T2');let b='';new TextEncoder().encode(JSON.stringify(o)).forEach(x=>b+=String.fromCharCode(x));return decode('TT1.'+btoa(b))}return decode(s2)}
+const codeErr=e=>e&&e.message==='kind'?'這是畢業學分的分享碼，請到「畢業學分」頁匯入':'分享碼不完整或格式不對，請確認整段都有貼上';
+$('#shareBtn').onclick=async()=>{if(busy)return;$('#incode').value='';$('#inerr').textContent='';sbg.hidden=false;$('#shcode').value='產生中…';$('#shcode').value=await shareCode();
  const im=$('#shimg');im.removeAttribute('src');try{im.src=await snap()}catch(e){}};
 $('#sclose').onclick=()=>sbg.hidden=true;
 const copyText=async(t,ok,ta)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){if(ta){ta.focus();ta.select()}toast('無法自動複製，請手動複製')}};
-$('#cpCode').onclick=()=>{const c=$('#shshort').dataset.c;c?copyText(c,'分享碼已複製'):copyText($('#shcode').value,'長分享碼已複製',$('#shcode'))};
+$('#cpCode').onclick=()=>copyText($('#shcode').value,'分享碼已複製',$('#shcode'));
 $('#cpTxt').onclick=()=>copyText(textPlan(),'文字課表已複製');
 $('#cpImg').onclick=async()=>{try{if(!lastCv||!window.ClipboardItem)throw 0;
   await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((res,rej)=>lastCv.toBlob(b=>b?res(b):rej()))})]);toast('圖片已複製')}
@@ -950,15 +949,12 @@ function renderDone(){const CT=counted();$('#gcnt').textContent=gd.done.length?`
  $('#gdup').textContent=dupN.length?`「${dupN.join('」「')}」記錄的次數比課程標準要求的多，多出來的那筆不算學分。如果是重複勾選，請刪掉沒有實際修的那一筆。`:'';
  const L=gd.done.filter(x=>gtermSel==='*'||(x.term||'')===gtermSel).sort((a,b)=>String(a.term).localeCompare(String(b.term))||a.name.localeCompare(b.name));
  $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>{const ex=CT.extra.has(x.id);return `<tr class="${isPass(x)&&!ex?'':'fail'}"><td>${esc(x.term||'')}</td><td>${esc(x.name)}${!isPass(x)?' <small>未通過</small>':ex?' <small class="dup">重複，不計</small>':''}</td><td class="n">${esc(x.credit)}</td><td class="n">${x.score==null||x.score===''?'—':esc(x.score)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。用上面「勾選每學期修過的課」最快。</p>'}
-let gShareCache={k:'',c:''},gPrev=null;
+let gPrev=null;
 const gPack=()=>({div:gd.div,yr:gd.yr,dep:gd.dep,done:gd.done.map(x=>[x.name,x.credit,x.type||'',x.term||'',x.score==null?null:x.score])});
-$('#gshareBtn').onclick=async()=>{if(!gd.done.length){toast('還沒有修課紀錄可以分享');return}const k=JSON.stringify(gPack()),el=$('#gcode');el.hidden=false;
- if(gShareCache.k===k){el.textContent=gShareCache.c;return}el.textContent='產生中…';
- try{const c=await makeShort('grad',gPack());gShareCache={k,c};el.textContent=c;copyText(c,`分享碼 ${c} 已複製`)}catch(e){el.textContent='連不到伺服器';}};
-$('#gcode').onclick=()=>{const c=gShareCache.c;if(c)copyText(c,'分享碼已複製')};
-$('#gimpBtn').onclick=async()=>{const v=cleanCode($('#gin').value);if(!isShort(v)){toast('請輸入 6 碼分享碼');return}
- let j;try{j=await readShort(v)}catch(e){toast(e.message==='notfound'?'找不到這個分享碼':'連不到伺服器');return}
- if(j.kind!=='grad'){toast('這是課表的分享碼，請到「課表」頁按「分享」匯入');return}const d=j.data;
+$('#gshareBtn').onclick=async()=>{if(!gd.done.length){toast('還沒有修課紀錄可以分享');return}const c=await packCode('G2',gPack());if(!c){toast('這個瀏覽器不支援產生分享碼');return}copyText(c,'畢業學分分享碼已複製，貼到另一台裝置的「貼上分享碼」')};
+$('#gimpBtn').onclick=async()=>{const v=$('#gin').value.trim();if(!v){toast('請先貼上分享碼');return}
+ if(/^T(T1|2)\./.test(v.replace(/\s+/g,''))){toast('這是課表的分享碼，請到「課表」頁按「分享」匯入');return}
+ let d;try{d=await unpackCode(v,'G2');if(!d)throw 0}catch(e){toast('分享碼不完整或格式不對');return}
  gPrev=clone(gd);gd={...gd,div:String(d.div||gd.div),yr:String(d.yr||gd.yr),dep:String(d.dep||gd.dep),done:(d.done||[]).filter(a=>Array.isArray(a)&&typeof a[0]==='string').map((a,i)=>({id:nid()+i,name:a[0].slice(0,60),credit:+a[1]||0,type:/^[○△☆●▲★]?$/.test(a[2]||'')?a[2]||'':'',term:String(a[3]||'').slice(0,10),score:a[4]==null?null:+a[4]}))};
  saveG();await reloadGrad();$('#gin').value='';$('#gundoImp').hidden=false;toast(`已匯入 ${gd.done.length} 筆修課紀錄`)};
 async function reloadGrad(){if([...gyr.options].some(o=>o.value===gd.yr))gyr.value=gd.yr;try{await loadStd()}catch(e){}renderGrad();fillTermPicker()}

@@ -1,8 +1,0 @@
-{
-  "name": "schedule-classes",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@vercel/blob": "3.0.1"
-  }
-}
