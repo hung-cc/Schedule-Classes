@@ -98,6 +98,7 @@ button{font:inherit;color:inherit}
 .gcrow .lack{color:var(--warn);font-size:13px;white-space:nowrap}.gcrow .done{color:#6fd18f;font-size:13px;white-space:nowrap}
 .gtip{position:fixed;z-index:70;max-width:360px;background:#171a20;border:1px solid #363c47;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none}
 .gtip[hidden]{display:none}
+.gh4{margin:10px 0 0;font-size:13px;font-weight:500;color:var(--mut)}
 .cmap{pointer-events:auto;display:grid;gap:4px;max-width:320px}.cmap .ch{color:var(--mut);margin-top:4px}
 .cmap button{all:unset;cursor:pointer;padding:5px 8px;border-radius:5px;color:var(--ink);font-size:13px}.cmap button:hover,.cmap button:focus-visible{background:#262b34}
 .cmap button.clr{color:var(--mut);font-size:12px}
@@ -414,7 +415,7 @@ button.chip{background:none;font:inherit;font-size:13px;cursor:pointer}button.ch
       <button type="button" class="tlink" id="gundoImp" hidden>復原匯入</button>
       <button type="button" class="btn" id="gshareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享／匯入</button></div>
     <div class="glay"><aside class="gside" id="gsum"></aside><div class="gmain">
-    <div class="gsec first"><h3>必修課完成情況</h3><div class="chips" id="greq"></div></div>
+    <div class="gsec first"><h3>必修課完成情況</h3><div class="chips" id="greq"></div><h4 class="gh4" id="ggeh" hidden>博雅向度</h4><div class="chips" id="gge"></div></div>
     <details class="gdet"><summary><h3>勾選每學期修過的課</h3><span class="chev" aria-hidden="true"></span></summary>
       <div class="gdbody">
       <div class="gsetrow four"><label>學年度<select id="sy"></select></label><label>學期<select id="ss"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>系所<select id="sdp"></select></label><label>班級<select id="scl"></select></label></div>
@@ -948,8 +949,23 @@ function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="no
  const RG=reqGroups();
  $('#greq').innerHTML=RG.map((g,i)=>{const ok=g.got.length;const alias=g.got.filter(x=>norm(x.name)!==norm(g.name)).map(x=>x.name);
   return `<button type="button" class="chip${ok>=g.need?' ok':''}" data-gi="${i}" title="${alias.length?'以「'+esc(alias.join('、'))+'」認列':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}${alias.length?'<sup>*</sup>':''}</button>`}).join('');
+ renderGE();
  renderDone()}
 let gtermSel='',gcatInfo=null;
+const GEMAP={'人文':'人文與藝術','社法':'社會與法治','自然':'自然與科學','創創':'創新與創業'};
+function geStatus(){const s=stdNow();if(!s||!gstd||!gstd[gd.div])return null;const D=gstd[gd.div];
+ const dimOf=new Map();Object.keys(D).forEach(k=>{const m=/博雅課程[－-](人文|社法|自然|創創)/.exec(k);if(m)(D[k].courses||[]).forEach(c=>dimOf.set(norm(c.name),GEMAP[m[1]]))});
+ const reqD=new Map();let reqSelf=0;s.courses.forEach(c=>{const m=/學院指定向度[-－](.+)$/.exec(c.name);if(m)reqD.set(m[1],(reqD.get(m[1])||0)+(+c.credit||0));else if(/學生自選向度/.test(c.name))reqSelf+=+c.credit||0});
+ if(!reqD.size&&!reqSelf)return null;
+ const rows=[...reqD.entries()].map(([d,need])=>({label:d,need,got:0,list:[]})),self={label:'學生自選',need:reqSelf,got:0,list:[]};
+ const recs=counted().ok.map(x=>{const n=norm(x.name);let d=dimOf.get(n);const m=/學院指定向度[-－](.+)$/.exec(x.name);if(m)d=m[1];if(/學生自選向度/.test(x.name))d='*';return d?{x,d}:null}).filter(Boolean);
+ recs.forEach(({x,d})=>{const c=+x.credit||0;const r=rows.find(r=>r.label===d);if(r&&r.got<r.need){const use=Math.min(c,r.need-r.got);r.got+=use;r.list.push(x.name+(x.term?'（'+x.term+'）':''));if(c>use){self.got+=c-use;self.list.push(x.name+'（超出部分）')}}else{self.got+=c;self.list.push(x.name+(x.term?'（'+x.term+'）':'')+(d!=='*'?'・'+d:''))}});
+ return {rows:self.need?rows.concat([self]):rows,recs}}
+function renderGE(){const G=geStatus();$('#ggeh').hidden=!G;if(!G){$('#gge').innerHTML='';return}const r1=v=>Math.round(v*10)/10;
+ $('#gge').innerHTML=G.rows.map((r,i)=>`<button type="button" class="chip${r.got>=r.need?' ok':''}" data-ge="${i}">${r.got>=r.need?'✓ ':''}${esc(r.label)} ${r1(Math.min(r.got,r.need))}/${r.need} 學分</button>`).join('')}
+$('#gge').addEventListener('click',e=>{const b=e.target.closest('[data-ge]');if(!b)return;const G=geStatus();const r=G&&G.rows[+b.dataset.ge];if(!r)return;
+ cmap.innerHTML=`<b>${esc(r.label)}　${Math.round(Math.min(r.got,r.need)*10)/10}/${r.need} 學分</b><span>${r.list.length?esc(r.list.join('、')):'還沒有修這個向度的博雅課'}</span><button type="button" data-close="1" class="clr">關閉</button>`;
+ cmap.hidden=false;const R2=b.getBoundingClientRect();cmap.style.left=Math.max(8,Math.min(R2.left,innerWidth-cmap.offsetWidth-8))+'px';cmap.style.top=(R2.bottom+6)+'px';cmap.onclick=ev=>{if(ev.target.closest('[data-close]'))cmap.hidden=true}});
 const baseName=n=>norm(n).replace(/[-－–—].*$/,'').replace(/[(（][^()（）]*[)）]$/,'');
 function reqGroups(){const s=stdNow();if(!s)return [];const m=new Map();
  s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=m.get(k)||{key:k,name:c.name,type:c.type,need:0,got:[]};g.need++;m.set(k,g)});
@@ -969,12 +985,13 @@ $('#greq').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if
  cmap.onclick=ev=>{const u=ev.target.closest('[data-use]'),c=ev.target.closest('[data-clear]'),cl=ev.target.closest('[data-close]');
   if(u){gd.map=gd.map||{};gd.map[g.key]=[...mine,u.dataset.use];saveG();cmap.hidden=true;renderGrad();toast(`已用「${(gd.done.find(x=>x.id===u.dataset.use)||{}).name}」抵「${g.name}」`)}
   else if(c){delete gd.map[g.key];saveG();cmap.hidden=true;renderGrad()}else if(cl)cmap.hidden=true}});
-document.addEventListener('pointerdown',e=>{if(!cmap.hidden&&!e.target.closest('.cmap')&&!e.target.closest('[data-gi]'))cmap.hidden=true},true);
+document.addEventListener('pointerdown',e=>{if(!cmap.hidden&&!e.target.closest('.cmap')&&!e.target.closest('[data-gi]')&&!e.target.closest('[data-ge]'))cmap.hidden=true},true);
 function tipHTML(k){if(!gcatInfo)return '';const {s,CT,sum,cr}=gcatInfo;const r1=v=>Math.round(v*10)/10;
  const mine=k==='free'?CT.ok.filter(x=>!x.type||!TKEY[x.type]||!(parseFloat(cr[TKEY[x.type]])||0)):CT.ok.filter(x=>x.type===k);
  const done=mine.map(x=>`${x.name}（${x.credit}）`);let extra='';
  if(k==='free'){const over=TYPES.filter(([y])=>y&&TKEY[y]&&(parseFloat(cr[TKEY[y]])||0)).map(([y,n])=>{const o=(sum[y]||0)-(parseFloat(cr[TKEY[y]])||0);return o>0?`${n}超出的 ${r1(o)} 學分`:''}).filter(Boolean);if(over.length)extra=`<span>另計入：${esc(over.join('、'))}</span>`}
  let todo=[];if(/[○△●▲]/.test(k))reqGroups().forEach(g=>{if(g.type===k&&g.got.length<g.need)todo.push(g.name+(g.need>1?` ${g.got.length}/${g.need}`:''))});
+ if(k==='△'){const G=geStatus();if(G)G.rows.forEach(r=>{if(r.got<r.need)todo.push(`博雅${r.label} 差 ${Math.round((r.need-r.got)*10)/10} 學分`)})}
  const req=k==='free'?parseFloat(cr['跨域及自由選修學分'])||0:parseFloat(cr[TKEY[k]])||0,got=k==='free'?null:Math.min(sum[k]||0,req);
  return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">還沒修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">還沒修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
 const gtip=$('#gtip');let tipOn=null;
