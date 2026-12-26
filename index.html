@@ -66,6 +66,9 @@ button{font:inherit;color:inherit}
 .gtable input.ck,.gtable input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 .gtable input.pin{min-height:34px;font-size:14px;padding:0 6px;width:100%}
 .gtable tr.fail td{opacity:.45}
+.gsetrow.one{grid-template-columns:minmax(0,280px)}
+.warn2{margin:0;color:var(--warn);font-size:13px}.warn2:empty{display:none}
+.gtable small.dup{color:var(--warn)}
 @media (max-width:600px){.gsetrow,.gsetrow.four{grid-template-columns:1fr 1fr}}
 .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #343944;background:var(--panel);cursor:pointer}
 .btn:hover{background:#20242c}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -399,6 +402,8 @@ button{font:inherit;color:inherit}
         </div>
         <span class="err" id="gmerr"></span>
       </div>
+      <div class="gsetrow one"><label>顯示學期<select id="gterm"></select></label></div>
+      <p class="warn2" id="gdup"></p>
       <div id="gdone"></div>
     </div>
     <p class="note">試算僅供參考，實際畢業資格以教務處審核為準。博雅、向度等通識課依學校規定認列，這裡只算學分。</p>
@@ -806,8 +811,12 @@ function fillGDep(){const keys=Object.keys(gstd[gd.div]||{}).filter(k=>!/^通識
 gyr.onchange=async()=>{gd.yr=gyr.value;try{await loadStd()}catch(e){$('#gerr').textContent='這個入學年度沒有資料'}renderGrad();fillTermPicker()};
 gdiv.onchange=()=>{gd.div=gdiv.value;fillGDep();renderGrad()};gdep.onchange=()=>{gd.dep=gdep.value;saveG();renderGrad();loadTermDepts()};
 function guessType(name){const s=stdNow();const n=norm(name);const hit=s&&s.courses.find(c=>norm(c.name)===n);if(hit)return hit.type;const hit2=st.courses.find(c=>norm(c.name)===n&&c.type);return hit2?hit2.type:''}
+function needMap(){const s=stdNow(),m=new Map();if(s)s.courses.forEach(c=>{if(/[○△●▲]/.test(c.type)||/^體育$/.test(c.name)){const n=norm(c.name);m.set(n,(m.get(n)||0)+1)}});return m}
+function counted(){const need=needMap(),seen=new Map(),extra=new Set();
+ const hs=x=>x.score==null||x.score===''?1:0;gd.done.filter(isPass).slice().sort((a,b)=>hs(a)-hs(b)||String(b.term).localeCompare(String(a.term))).forEach(x=>{const n=norm(x.name);if(!need.has(n)||/向度/.test(x.name))return;const k=(seen.get(n)||0)+1;seen.set(n,k);if(k>need.get(n))extra.add(x.id)});
+ return {ok:gd.done.filter(x=>isPass(x)&&!extra.has(x.id)),extra}}
 function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="note">選好學制、入學年度和系所後顯示。</p>';$('#greq').innerHTML='';renderDone();return}
- const cr=s.credits||{},sum={};let total=0;gd.done.filter(isPass).forEach(x=>{const c=+x.credit||0;total+=c;sum[x.type||'']=(sum[x.type||'']||0)+c});
+ const CT=counted();const cr=s.credits||{},sum={};let total=0;CT.ok.forEach(x=>{const c=+x.credit||0;total+=c;sum[x.type||'']=(sum[x.type||'']||0)+c});
  let free=sum['']||0;const rows=[];
  TYPES.forEach(([sym,name])=>{if(!sym)return;const req=parseFloat(cr[TKEY[sym]])||0,got=sum[sym]||0;if(!req&&!got)return;const use=req?Math.min(got,req):0;free+=got-use;if(req)rows.push([name,use,req])});
  const freeReq=parseFloat(cr['跨域及自由選修學分'])||0;if(freeReq||free)rows.push(['跨域及自由選修',freeReq?Math.min(free,freeReq):free,freeReq]);
@@ -817,12 +826,21 @@ function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="no
   <div class="gcat">${rows.map(([n,u,q])=>`<span>${n}</span><div class="bar${q&&u>=q?' ok':''}"><i style="width:${q?Math.min(100,u/q*100):100}%"></i></div><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span>`).join('')}</div>`;
  const groups=new Map();s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=groups.get(k)||{name:c.name,type:c.type,need:0};g.need++;groups.set(k,g)});
  const used=new Map();
- $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=gd.done.filter(x=>isPass(x)&&norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
+ $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=CT.ok.filter(x=>norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
   const ok=Math.min(g.need,Math.max(0,have));return `<span class="chip${ok>=g.need?' ok':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}</span>`}).join('');
  $('#greqn').textContent='學院指定向度、學生自選向度等通識依類別認列，不在這份清單，請看上方「校訂共同必修」的學分數。';
  renderDone()}
-function renderDone(){const L=gd.done.slice().sort((a,b)=>String(a.term).localeCompare(String(b.term))||a.name.localeCompare(b.name));
- $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>`<tr class="${isPass(x)?'':'fail'}"><td>${esc(x.term||'')}</td><td>${esc(x.name)}${isPass(x)?'':' <small>未通過</small>'}</td><td class="n">${esc(x.credit)}</td><td class="n">${x.score==null||x.score===''?'—':esc(x.score)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。用上面「勾選每學期修過的課」最快。</p>'}
+let gtermSel='';
+function renderDone(){const CT=counted();const terms=[...new Set(gd.done.map(x=>x.term||''))].sort();
+ if(!terms.includes(gtermSel)&&gtermSel!=='*')gtermSel=terms[terms.length-1]||'*';
+ const sumT=t=>{const L=CT.ok.filter(x=>t==='*'||(x.term||'')===t);return [gd.done.filter(x=>t==='*'||(x.term||'')===t).length,Math.round(L.reduce((n,x)=>n+(+x.credit||0),0)*10)/10]};
+ $('#gterm').innerHTML=terms.map(t=>{const [n,c]=sumT(t);return `<option value="${esc(t)}">${esc(t||'未填學期')}（${n} 門，${c} 學分）</option>`}).join('')+(terms.length?`<option value="*">全部學期（${gd.done.length} 門）</option>`:'');
+ $('#gterm').value=gtermSel;$('#gterm').parentElement.parentElement.hidden=!terms.length;
+ const dupN=[...new Set(gd.done.filter(x=>CT.extra.has(x.id)).map(x=>x.name))];
+ $('#gdup').textContent=dupN.length?`「${dupN.join('」「')}」記錄的次數比課程標準要求的多，多出來的那筆不算學分。如果是重複勾選，請刪掉沒有實際修的那一筆。`:'';
+ const L=gd.done.filter(x=>gtermSel==='*'||(x.term||'')===gtermSel).sort((a,b)=>String(a.term).localeCompare(String(b.term))||a.name.localeCompare(b.name));
+ $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>{const ex=CT.extra.has(x.id);return `<tr class="${isPass(x)&&!ex?'':'fail'}"><td>${esc(x.term||'')}</td><td>${esc(x.name)}${!isPass(x)?' <small>未通過</small>':ex?' <small class="dup">重複，不計</small>':''}</td><td class="n">${esc(x.credit)}</td><td class="n">${x.score==null||x.score===''?'—':esc(x.score)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。用上面「勾選每學期修過的課」最快。</p>'}
+$('#gterm').addEventListener('change',()=>{gtermSel=$('#gterm').value;renderDone()});
 $('#gdone').addEventListener('change',e=>{const id=e.target.dataset.ty;if(!id)return;const x=gd.done.find(x=>x.id===id);if(x){x.type=e.target.value;saveG();renderGrad()}});
 $('#gdone').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;gd.done=gd.done.filter(x=>x.id!==id);saveG();renderGrad()});
 function addDone(list){let n=0;list.forEach(x=>{if(gd.done.some(y=>norm(y.name)===norm(x.name)&&y.term===x.term))return;gd.done.push({id:nid()+Math.random().toString(36).slice(2,5),...x});n++});saveG();renderGrad();return n}
@@ -958,16 +976,19 @@ async function loadTermCourses(){const id=scl.value;$('#slist').innerHTML='';$('
  $('#sstat').textContent='下載這學期的課程資料（約 4 MB，第一次比較久）…';let all;try{all=await getJSON(`${sy.value}/${ss.value}/main.json`)}catch(e){$('#serr2').textContent='課程資料下載失敗，請再試一次';$('#sstat').textContent='';return}
  if(scl.value!==id)return;tTerm=`${sy.value}-${ss.value}`;
  tCourses=all.filter(x=>(x.class||[]).some(c=>c.code===id)).sort((a,b)=>(REQ.test(b.courseType)?1:0)-(REQ.test(a.courseType)?1:0));
- const any=gd.done.some(x=>x.term===tTerm);const nreq=tCourses.filter(x=>REQ.test(x.courseType)).length;
- $('#sstat').textContent=`${scl.selectedOptions[0].textContent} ${tTerm}：${tCourses.length} 門課，其中必修 ${nreq} 門${any?'（已讀入你之前存的紀錄）':'（必修先幫你勾好了）'}`;
- $('#slist').innerHTML=tCourses.length?`<table class="gtable"><thead><tr><th>修過</th><th>課別</th><th>課名</th><th>學分</th><th>分數</th></tr></thead><tbody>${tCourses.map((x,i)=>{const ex=gd.done.find(d=>d.term===tTerm&&norm(d.name)===norm(x.name.zh));const on=ex?true:(!any&&REQ.test(x.courseType));
+ const any=gd.done.some(x=>x.term===tTerm);const nreq=tCourses.filter(x=>REQ.test(x.courseType)).length;const need=needMap();let skipped=0;
+ const elsewhere=n=>gd.done.filter(d=>d.term!==tTerm&&isPass(d)&&norm(d.name)===n).length;
+ const pre=x=>{if(!REQ.test(x.courseType))return false;const n=norm(x.name.zh);if(need.has(n)&&elsewhere(n)>=need.get(n)){skipped++;return false}return true};
+ const preset=tCourses.map(x=>!any&&pre(x));
+ $('#sstat').textContent=`${scl.selectedOptions[0].textContent} ${tTerm}：${tCourses.length} 門課，其中必修 ${nreq} 門${any?'（已讀入你之前存的紀錄）':'（必修先幫你勾好了'+(skipped?`，其中 ${skipped} 門你在其他學期已經修過，所以沒勾`:'')+'）'}`;
+ $('#slist').innerHTML=tCourses.length?`<table class="gtable"><thead><tr><th>修過</th><th>課別</th><th>課名</th><th>學分</th><th>分數</th></tr></thead><tbody>${tCourses.map((x,i)=>{const ex=gd.done.find(d=>d.term===tTerm&&norm(d.name)===norm(x.name.zh));const on=ex?true:preset[i];
   return `<tr><td><input type="checkbox" class="ck" data-si="${i}"${on?' checked':''} aria-label="修過 ${esc(x.name.zh)}"></td><td class="tsym">${esc(x.courseType)}</td><td>${esc(x.name.zh)}</td><td class="n">${esc(x.credit)}</td><td><input class="score" type="number" min="0" max="100" inputmode="numeric" data-sc="${i}" value="${ex&&ex.score!=null?esc(ex.score):''}" placeholder="—" aria-label="${esc(x.name.zh)} 分數"></td></tr>`}).join('')}</tbody></table>`:'<p class="note">這個班這學期沒有課程資料。</p>'}
 sy.onchange=loadTermDepts;ss.onchange=loadTermDepts;sdp.onchange=fillTermClass;scl.onchange=loadTermCourses;
 $('#slist').addEventListener('input',e=>{const i=e.target.dataset.sc;if(i!=null&&e.target.value!==''){const ck=$('#slist').querySelector(`[data-si="${i}"]`);if(ck)ck.checked=true}});
 $('#ssave').onclick=()=>{if(!tCourses.length)return;const names=new Set(tCourses.map(x=>norm(x.name.zh)));const keep=gd.done.filter(x=>!(x.term===tTerm&&names.has(norm(x.name))));let n=0,ok=0;
  tCourses.forEach((x,i)=>{if(!$('#slist').querySelector(`[data-si="${i}"]`).checked)return;const v=$('#slist').querySelector(`[data-sc="${i}"]`).value.trim();const sc=v===''?null:Math.max(0,Math.min(100,+v));
   keep.push({id:nid()+Math.random().toString(36).slice(2,5),name:x.name.zh,credit:parseFloat(x.credit)||0,type:x.courseType||'',term:tTerm,score:sc,cls:scl.selectedOptions[0].textContent});n++;if(sc==null||sc>=60)ok++});
- gd.done=keep;saveG();renderGrad();$('#ssaved').textContent=`已儲存 ${n} 門，通過 ${ok} 門`;toast(`${tTerm} 已儲存`)};
+ gd.done=keep;saveG();gtermSel=tTerm;renderGrad();$('#ssaved').textContent=`已儲存 ${n} 門，通過 ${ok} 門`;toast(`${tTerm} 已儲存`)};
 $('#snext').onclick=()=>{if(ss.value==='1'){ss.value='2'}else{const o=[...sy.options].map(o=>o.value);const i=o.indexOf(sy.value);if(i<o.length-1){sy.value=o[i+1];ss.value='1'}else{toast('已經是最後一學期');return}}loadTermDepts()};
 
 /* ---------- OCR ---------- */
