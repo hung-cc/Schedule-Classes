@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const code = String(req.query.c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length !== 6) return res.status(400).json({ error: 'bad code' });
-      const r = await get(`share/${code}.json`, { access: 'private' });
+      const r = await get(`share/${code}.json`, { access: 'private', useCache: false });
       if (!r) return res.status(404).json({ error: 'not found' });
       const text = await new Response(r.stream).text();
       res.setHeader('Content-Type', 'application/json');
