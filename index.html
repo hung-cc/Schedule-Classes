@@ -58,7 +58,7 @@ button{font:inherit;color:inherit}
 .tlink{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:14px;padding:8px 6px;min-height:40px}
 .tlink:hover{text-decoration:underline}.tlink:focus-visible{outline:2px solid var(--acc)}
 .gpage{padding:24px max(3vw,14px) 60px}.gpage[hidden]{display:none}
-.modal.gpanel{width:auto;max-width:1000px;margin:0 auto;max-height:none;overflow:visible;background:none;border:0;padding:0;gap:16px}
+.modal.gpanel{width:auto;max-width:1240px;margin:0 auto;max-height:none;overflow:visible;background:none;border:0;padding:0;gap:16px}
 .gsetrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.gsetrow.four{grid-template-columns:.9fr .8fr 1.1fr 1fr}
 .mbtns.left{justify-content:flex-start;align-items:center}
 .gtable td.tsym{color:var(--acc);text-align:center}
@@ -83,12 +83,22 @@ button{font:inherit;color:inherit}
 .gdet summary:hover h3{color:#fff}.gdet summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .gdbody{display:grid;gap:10px;padding-bottom:16px}
 .cnt{color:var(--mut);font-size:14px;font-weight:400}
-.gcrow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px;padding:3px 0;cursor:default;border-radius:4px}
+.glay{display:grid;grid-template-columns:290px minmax(0,1fr);gap:36px;align-items:start}
+.gside{position:sticky;top:70px;display:grid;gap:6px}.gmain{display:grid;gap:4px}.gsec.first{border-top:0;padding-top:0}
+.gtotal{display:grid;justify-items:center;gap:6px;padding:6px 0 14px;border-bottom:1px solid #22262d;margin-bottom:6px}
+.ring{position:relative;display:grid;place-items:center}.ring svg{display:block;transform:rotate(-90deg)}
+.ring .rt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.15}
+.ring .rt b{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}.ring .rt span{font-size:13px;color:var(--mut)}
+.gtotal .lack{color:var(--warn);font-size:14px}.gtotal .done{color:#6fd18f;font-size:14px}
+.gcrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;font-size:14px;padding:6px 6px;cursor:default;border-radius:6px}
+.gcrow .ring .rt b{font-size:12px;font-weight:500;color:var(--ink)}
+.gcrow .nm{font-size:15px;color:var(--ink)}.gcrow .lack,.gcrow .done{display:block}
+@media (max-width:860px){.glay{grid-template-columns:1fr;gap:18px}.gside{position:static;grid-template-columns:1fr 1fr}.gtotal{grid-column:1/-1}}
 .gcrow:hover,.gcrow.on{background:rgba(255,255,255,.04)}
 .gcrow .lack{color:var(--warn);font-size:13px;white-space:nowrap}.gcrow .done{color:#6fd18f;font-size:13px;white-space:nowrap}
 .gtip{position:fixed;z-index:70;max-width:360px;background:#171a20;border:1px solid #363c47;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none}
 .gtip[hidden]{display:none}.gtip b{display:block;font-size:13px;font-weight:500;margin-top:4px;color:#8fe0aa}.gtip b.no{color:var(--warn)}.gtip span{color:#c9cdd5}
-@media (max-width:600px){.gcrow{grid-template-columns:minmax(0,1fr) auto}.gcrow .bar{grid-column:1/-1;order:3}}
+
 .gsetrow.one{grid-template-columns:minmax(0,280px)}
 .warn2{margin:0;color:var(--warn);font-size:13px}.warn2:empty{display:none}
 .gtable small.dup{color:var(--warn)}
@@ -241,6 +251,7 @@ button{font:inherit;color:inherit}
 .mbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
 .mbtns .del{margin-right:auto;color:#ff9b8a}
 .btn.pri{background:var(--acc);color:#0d1420;border-color:var(--acc);font-weight:500}
+.toast.err{background:#3b1515;border-color:#d9534f;color:#ffd7d5;font-weight:500}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#262a33;border:1px solid #363c47;padding:8px 16px;border-radius:10px;font-size:14px;z-index:90;transition:.25s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -398,8 +409,8 @@ button{font:inherit;color:inherit}
     <div class="gtop"><p class="saved gsv" id="gsaved">✓ 已自動儲存</p><span class="osp"></span>
       <button type="button" class="tlink" id="gundoImp" hidden>復原匯入</button>
       <button type="button" class="btn" id="gshareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享／匯入</button></div>
-    <div id="gsum"></div>
-    <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div></div>
+    <div class="glay"><aside class="gside" id="gsum"></aside><div class="gmain">
+    <div class="gsec first"><h3>必修課完成情況</h3><div class="chips" id="greq"></div></div>
     <details class="gdet"><summary><h3>勾選每學期修過的課</h3><span class="chev" aria-hidden="true"></span></summary>
       <div class="gdbody">
       <div class="gsetrow four"><label>學年度<select id="sy"></select></label><label>學期<select id="ss"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>系所<select id="sdp"></select></label><label>班級<select id="scl"></select></label></div>
@@ -439,6 +450,7 @@ button{font:inherit;color:inherit}
       <div id="gdone"></div>
       </div>
     </details>
+    </div></div>
   </div>
   <div class="gtip" id="gtip" hidden role="tooltip"></div>
 </section>
@@ -559,7 +571,7 @@ function renderBin(){bin.querySelectorAll('.shred').forEach(n=>n.remove());
  bin.insertAdjacentHTML('beforeend',st.bin.map(g=>g.strips.map(s=>`<i class="shred" data-cid="${esc(g.cid)}" style="left:${s.x}px;top:${s.y}px;height:${s.h}px;transform:rotate(${s.r}deg);--c:${col(g.color)}"></i>`).join('')).join(''))}
 const cardEl=id=>[...document.querySelectorAll('.day .card,.tray .card')].find(n=>n.dataset.id===id);
 const pop=el=>el&&el.animate([{transform:'scale(.9)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
-let tmr;function toast(t){const n=$('#toast');n.textContent=t;n.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>n.classList.remove('on'),1800)}
+let tmr;function toast(t,err){const n=$('#toast');n.textContent=t;n.classList.toggle('err',!!err);n.setAttribute('role',err?'alert':'status');n.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>n.classList.remove('on'),err?4000:1800)}
 const K=()=>bin.getBoundingClientRect().width/bin.offsetWidth||1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -783,12 +795,12 @@ const codeErr=e=>e&&e.message==='kind'?'這是修課紀錄的分享碼，請到�
 $('#shareBtn').onclick=async()=>{if(busy)return;$('#incode').value='';$('#inerr').textContent='';sbg.hidden=false;$('#shcode').value='產生中…';$('#shcode').value=await shareCode();
  const im=$('#shimg');im.removeAttribute('src');try{im.src=await snap()}catch(e){}};
 $('#sclose').onclick=()=>sbg.hidden=true;
-const copyText=async(t,ok,ta)=>{try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){if(ta){ta.focus();ta.select()}toast('無法自動複製，請手動複製')}};
+const copyText=async(t,ok,ta)=>{try{if(!navigator.clipboard)throw 0;await navigator.clipboard.writeText(t);toast(ok)}catch(e){if(ta){ta.focus();ta.select()}toast(ta?'複製失敗：已幫你選取整段，請按 Ctrl+C 或長按複製':'複製失敗，請手動複製',true)}};
 $('#cpCode').onclick=()=>copyText($('#shcode').value,'分享碼已複製',$('#shcode'));
 $('#cpTxt').onclick=()=>copyText(textPlan(),'文字課表已複製');
 $('#cpImg').onclick=async()=>{try{if(!lastCv||!window.ClipboardItem)throw 0;
   await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((res,rej)=>lastCv.toBlob(b=>b?res(b):rej()))})]);toast('圖片已複製')}
- catch(e){toast('這裡無法複製圖片，請長按或按右鍵另存')}};
+ catch(e){toast('複製圖片失敗：請長按圖片或按右鍵另存',true)}};
 $('#incode').addEventListener('input',()=>$('#inerr').textContent='');
 $('#doImport').onclick=async()=>{let r;try{r=await decodeAny($('#incode').value)}catch(e){$('#inerr').textContent=codeErr(e);return}
  undo.push({t:'reset',before:clone(st),msg:'已復原：匯入'});st={title:r.title,courses:r.courses,bin:st.bin};save();renderCards();renderBin();
@@ -926,9 +938,9 @@ function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="no
  const freeReq=parseFloat(cr['跨域及自由選修學分'])||0;if(freeReq||free)rows.push(['跨域及自由選修',freeReq?Math.min(free,freeReq):free,freeReq,'free']);
  gcatInfo={s,CT,sum,cr};
  const need=parseFloat(cr['最低畢業學分數'])||0;const r1=v=>Math.round(v*10)/10;
- $('#gsum').innerHTML=`<div class="gtot"><b>${r1(total)}</b><span>/ ${need} 學分（最低畢業學分）</span><span>${total>=need?'總學分已達標':'還差 '+r1(need-total)+' 學分'}</span></div>
-  <div class="bar${total>=need?' ok':''}" style="margin:8px 0 14px"><i style="width:${need?Math.min(100,total/need*100):0}%"></i></div>
-  <div class="gcat2">${rows.map(([n,u,q,k])=>`<div class="gcrow" data-k="${k}" tabindex="0"><span>${n}</span><div class="bar${q&&u>=q?' ok':''}"><i style="width:${q?Math.min(100,u/q*100):100}%"></i></div><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span></div>`).join('')}</div>`;
+ const ring=(v,q,sz,sw,inner)=>{const r=(sz-sw)/2,c=2*Math.PI*r,p=q?Math.min(1,v/q):1,ok=q&&v>=q;return `<div class="ring" style="width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="#1f232b" stroke-width="${sw}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${ok?'#6fd18f':'#9cb8ff'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}"/>`:''}</svg><div class="rt">${inner}</div></div>`};
+ $('#gsum').innerHTML=`<div class="gtotal">${ring(total,need,190,14,`<b>${r1(total)}</b><span>/ ${need} 學分</span>`)}<span>最低畢業學分</span><span class="${total>=need?'done':'lack'}">${total>=need?'總學分已達標':'還差 '+r1(need-total)+' 學分'}</span></div>`+
+  rows.map(([n,u,q,k])=>`<div class="gcrow" data-k="${k}" tabindex="0">${ring(u,q,56,6,`<b>${q?Math.round(Math.min(1,u/q)*100)+'%':r1(u)}</b>`)}<div><span class="nm">${n}</span><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span></div></div>`).join('');
  const groups=new Map();s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=groups.get(k)||{name:c.name,type:c.type,need:0};g.need++;groups.set(k,g)});
  const used=new Map();
  $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=CT.ok.filter(x=>norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
@@ -945,7 +957,7 @@ function tipHTML(k){if(!gcatInfo)return '';const {s,CT,sum,cr}=gcatInfo;const r1
  return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">還沒修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">還沒修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
 const gtip=$('#gtip');let tipOn=null;
 function showTip(row){const h=tipHTML(row.dataset.k);if(!h){gtip.hidden=true;return}gtip.innerHTML=h;gtip.hidden=false;document.querySelectorAll('.gcrow.on').forEach(r=>r.classList.remove('on'));row.classList.add('on');tipOn=row;
- const R=row.getBoundingClientRect(),w=gtip.offsetWidth,h2=gtip.offsetHeight;let top=R.bottom+6;if(top+h2>innerHeight-8)top=R.top-h2-6;gtip.style.left=Math.max(8,Math.min(R.left+120,innerWidth-w-8))+'px';gtip.style.top=Math.max(8,top)+'px'}
+ const R=row.getBoundingClientRect(),w=gtip.offsetWidth,h2=gtip.offsetHeight;if(R.right+w+12<innerWidth){gtip.style.left=R.right+10+'px';gtip.style.top=Math.max(8,Math.min(R.top,innerHeight-h2-8))+'px'}else{let top=R.bottom+6;if(top+h2>innerHeight-8)top=R.top-h2-6;gtip.style.left=Math.max(8,Math.min(R.left,innerWidth-w-8))+'px';gtip.style.top=Math.max(8,top)+'px'}}
 function hideTip(){gtip.hidden=true;if(tipOn)tipOn.classList.remove('on');tipOn=null}
 $('#gsum').addEventListener('mouseover',e=>{const r=e.target.closest('.gcrow');if(r&&r!==tipOn)showTip(r)});
 $('#gsum').addEventListener('mouseleave',hideTip);
