@@ -31,6 +31,17 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <style>
+.tabs{position:sticky;top:0;z-index:35;display:flex;align-items:stretch;gap:2px;padding:0 max(3vw,14px);border-bottom:1px solid var(--line);background:#000}
+.tabs .brand{display:flex;align-items:center;gap:8px;font-weight:700;margin-right:20px;font-size:16px;white-space:nowrap}
+.tabs .brand i{color:var(--acc);font-size:20px}
+.tabs a{display:flex;align-items:center;padding:0 18px;height:50px;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;font-size:15px;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}.tabs a.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:500}
+.tabs a:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+@media (max-width:420px){.tabs .brand span{display:none}.tabs a{padding:0 14px}}
+</style>
+<nav class="tabs" aria-label="頁面"><span class="brand"><i class="ti ti-calendar-week" aria-hidden="true"></i><span>大家排課表</span></span><a href="#" data-pg="tt" class="on">課表</a><a href="#grad" data-pg="grad">畢業學分</a></nav>
+<div id="pgTT">
+<style>
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;padding:20px max(3vw,14px) 8px;max-width:1240px;margin:0 auto}
 .top h1{margin:0;font-size:30px;line-height:1.1;font-weight:700}
 .top .sub{color:var(--mut);font-size:14px;margin-top:4px}
@@ -41,8 +52,22 @@ button{font:inherit;color:inherit}
 .ibtn:hover{background:#20242c;color:var(--ink)}.ibtn:focus-visible{outline:2px solid var(--acc)}
 .ibtn i{font-size:18px}
 @media (max-width:600px){.acts{margin-left:0}.btn{padding:0 11px}}
-.acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
-.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #343944;background:var(--panel);cursor:pointer}
+.acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+.acts .btn{border:0;background:none;border-radius:0;color:var(--mut);padding:0 12px;min-height:42px;box-shadow:none}
+.acts .btn:hover{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.tlink{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--acc);cursor:pointer;font:inherit;font-size:14px;padding:8px 6px;min-height:40px}
+.tlink:hover{text-decoration:underline}.tlink:focus-visible{outline:2px solid var(--acc)}
+.gpage{padding:24px max(3vw,14px) 60px}.gpage[hidden]{display:none}
+.modal.gpanel{width:auto;max-width:1000px;margin:0 auto;max-height:none;overflow:visible;background:none;border:0;padding:0;gap:16px}
+.gsetrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.gsetrow.four{grid-template-columns:.9fr .8fr 1.1fr 1fr}
+.mbtns.left{justify-content:flex-start;align-items:center}
+.gtable td.tsym{color:var(--acc);text-align:center}
+.gtable input.score{width:72px;min-height:34px;font-size:15px;padding:0 8px;text-align:right}
+.gtable input.ck,.gtable input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+.gtable input.pin{min-height:34px;font-size:14px;padding:0 6px;width:100%}
+.gtable tr.fail td{opacity:.45}
+@media (max-width:600px){.gsetrow,.gsetrow.four{grid-template-columns:1fr 1fr}}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #343944;background:var(--panel);cursor:pointer}
 .btn:hover{background:#20242c}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn i{font-size:18px}
 .hint{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 12px;color:var(--mut);font-size:13px}
@@ -58,7 +83,6 @@ button{font:inherit;color:inherit}
   </div>
   <div class="acts">
     <button class="btn" id="importBtn"><i class="ti ti-school" aria-hidden="true"></i>匯入班級</button>
-    <button class="btn" id="gradBtn"><i class="ti ti-certificate" aria-hidden="true"></i>畢業學分</button>
     <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享</button>
     <button class="btn" id="saveBtn" title="儲存並下載備份檔"><i class="ti ti-device-floppy" aria-hidden="true"></i>儲存</button>
     <button class="btn" id="undoBtn" title="復原 (Ctrl+Z)"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>復原</button>
@@ -117,7 +141,7 @@ button{font:inherit;color:inherit}
   <section class="oboard" id="oboard" hidden aria-label="別班課表"></section>
 
 <style>
-.machine{position:sticky;top:20px;width:200px;flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0}
+.machine{position:sticky;top:66px;width:200px;flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0}
 .shredder{width:170px;position:relative;transition:transform .2s}
 .mouth{height:24px;background:#474d58;border:1px solid #5b626e;border-radius:12px 12px 0 0;display:grid;place-items:center}
 .slot{width:134px;height:7px;background:#040506;border-radius:4px;box-shadow:inset 0 2px 3px #000;transition:box-shadow .2s}
@@ -164,6 +188,7 @@ button{font:inherit;color:inherit}
   </aside>
   <div class="bpop" id="bpop" hidden><b id="bpName"></b><small id="bpInfo"></small><div class="brow"><button class="btn pri" id="bpRestore"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>還原</button><button class="btn" id="bpToss"><i class="ti ti-trash-x" aria-hidden="true"></i>丟掉</button></div></div>
 </main>
+</div>
 
 <style>
 .mbg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
@@ -334,20 +359,36 @@ button{font:inherit;color:inherit}
     </div>
   </div>
 </div>
-<div class="mbg" id="gbg" hidden>
-  <div class="modal xl" role="dialog" aria-label="畢業學分試算">
-    <h2>畢業學分試算</h2>
-    <div class="row3"><label>學制<select id="gdiv"></select></label><label>入學年度<select id="gyr"></select></label><label>系所<select id="gdep"></select></label></div>
+<section class="gpage" id="gbg" hidden aria-label="畢業學分試算">
+  <div class="modal gpanel">
+    <div class="gsetrow"><label>學制<select id="gdiv"></select></label><label>入學年度<select id="gyr"></select></label><label>系所<select id="gdep"></select></label></div>
     <span class="err" id="gerr"></span>
     <div id="gsum"></div>
     <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div><p class="note" id="greqn"></p></div>
     <div class="gsec">
-      <h3>已修過的課</h3>
-      <div class="brow" style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" class="btn" id="gfromtt"><i class="ti ti-calendar-plus" aria-hidden="true"></i>加入目前課表的課</button>
-        <button type="button" class="btn" id="gmanbtn"><i class="ti ti-plus" aria-hidden="true"></i>手動新增</button>
-        <button type="button" class="btn" id="gpastebtn"><i class="ti ti-clipboard-text" aria-hidden="true"></i>貼上成績單</button>
+      <h3>勾選每學期修過的課</h3>
+      <p class="note">選學年、學期和當時的班級，勾選修過的課並填分數。60 分以上算通過，分數空白也當作通過。</p>
+      <div class="gsetrow four"><label>學年度<select id="sy"></select></label><label>學期<select id="ss"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>系所<select id="sdp"></select></label><label>班級<select id="scl"></select></label></div>
+      <span class="err" id="serr2"></span>
+      <p class="note" id="sstat"></p>
+      <div id="slist"></div>
+      <div class="mbtns left"><button type="button" class="btn pri" id="ssave">儲存這學期</button><button type="button" class="tlink" id="snext">下一學期 →</button><span class="note" id="ssaved"></span></div>
+    </div>
+    <div class="gsec">
+      <h3>從成績單匯入</h3>
+      <p class="note">上傳歷年成績的截圖或照片，文字辨識在你自己的裝置上進行，不會上傳到伺服器，也不花 AI 額度。辨識完會先讓你檢查、修正。</p>
+      <div class="mbtns left"><label class="btn"><i class="ti ti-photo-scan" aria-hidden="true"></i>上傳成績單照片<input type="file" id="gimg" accept="image/*" hidden></label><button type="button" class="tlink" id="gpastebtn">改用貼上文字</button></div>
+      <p class="note" id="gocr"></p>
+      <div id="gpaste" hidden>
+        <textarea class="paste" id="gpt" placeholder="把歷年成績表格整個貼上"></textarea>
+        <div class="mbtns left"><button type="button" class="btn" id="gparse">解析</button></div>
       </div>
+      <span class="err" id="gperr"></span>
+      <div id="gprev"></div>
+    </div>
+    <div class="gsec">
+      <h3>已修過的課</h3>
+      <div class="mbtns left"><button type="button" class="tlink" id="gfromtt"><i class="ti ti-calendar-plus" aria-hidden="true"></i>加入目前課表的課</button><button type="button" class="tlink" id="gmanbtn"><i class="ti ti-plus" aria-hidden="true"></i>手動新增一門</button></div>
       <div id="gman" hidden>
         <div class="grow">
           <label>課名<input id="gmn" autocomplete="off"></label>
@@ -358,19 +399,11 @@ button{font:inherit;color:inherit}
         </div>
         <span class="err" id="gmerr"></span>
       </div>
-      <div id="gpaste" hidden>
-        <p class="note">到學校系統的「歷年成績」頁面，全選表格複製，貼在下面。不及格、停修的課會自動排除，加入前可以先檢查。</p>
-        <textarea class="paste" id="gpt" placeholder="把歷年成績表格整個貼上"></textarea>
-        <div class="mbtns" style="justify-content:flex-start"><button type="button" class="btn" id="gparse">解析</button></div>
-        <span class="err" id="gperr"></span>
-        <div id="gprev"></div>
-      </div>
       <div id="gdone"></div>
     </div>
     <p class="note">試算僅供參考，實際畢業資格以教務處審核為準。博雅、向度等通識課依學校規定認列，這裡只算學分。</p>
-    <div class="mbtns"><button type="button" class="btn pri" id="gclose">關閉</button></div>
   </div>
-</div>
+</section>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -761,20 +794,20 @@ const saveG=()=>{try{localStorage.setItem(GKEY,JSON.stringify(gd))}catch(e){}};
 const gbg=$('#gbg'),gdiv=$('#gdiv'),gyr=$('#gyr'),gdep=$('#gdep');let gstd=null;
 const stdNow=()=>gstd&&gstd[gd.div]&&gstd[gd.div][gd.dep];
 $('#gmt').innerHTML=typeOpts('★');
-async function openGrad(){gbg.hidden=false;$('#gerr').textContent='';
+async function openGrad(){$('#gerr').textContent='';
  try{if(!gyr.options.length){const ys=await getJSON('standards.json');const t=curTerm(),g=gradeOf(st.title.cls);const guess=g?String(+t.y-(g-1)):t.y;
    setOpts(gyr,ys.map(y=>[y,y+' 學年度入學']),gd.yr||guess);gd.yr=gyr.value}
   await loadStd()}catch(e){$('#gerr').textContent='連不到課程標準資料，請確認網路後再試一次'}
- renderGrad()}
+ renderGrad();fillTermPicker()}
 async function loadStd(){$('#gsum').innerHTML='<p class="note">讀取課程標準…</p>';gstd=await getJSON(`${gyr.value}/standard.json`);
  const divs=['四技','二技','進修部四技','五專'].filter(k=>gstd[k]);if(!gstd[gd.div])gd.div=divs[0]||'';setOpts(gdiv,divs.map(k=>[k,k]),gd.div);fillGDep()}
 function fillGDep(){const keys=Object.keys(gstd[gd.div]||{}).filter(k=>!/^通識中心|^校院級/.test(k));const g=deptGuess(st.title.cls);
  if(!keys.includes(gd.dep))gd.dep=keys.find(k=>g&&k.startsWith(g))||keys[0]||'';setOpts(gdep,keys.map(k=>[k,k]),gd.dep);saveG()}
-gyr.onchange=async()=>{gd.yr=gyr.value;try{await loadStd()}catch(e){$('#gerr').textContent='這個入學年度沒有資料'}renderGrad()};
-gdiv.onchange=()=>{gd.div=gdiv.value;fillGDep();renderGrad()};gdep.onchange=()=>{gd.dep=gdep.value;saveG();renderGrad()};
+gyr.onchange=async()=>{gd.yr=gyr.value;try{await loadStd()}catch(e){$('#gerr').textContent='這個入學年度沒有資料'}renderGrad();fillTermPicker()};
+gdiv.onchange=()=>{gd.div=gdiv.value;fillGDep();renderGrad()};gdep.onchange=()=>{gd.dep=gdep.value;saveG();renderGrad();loadTermDepts()};
 function guessType(name){const s=stdNow();const n=norm(name);const hit=s&&s.courses.find(c=>norm(c.name)===n);if(hit)return hit.type;const hit2=st.courses.find(c=>norm(c.name)===n&&c.type);return hit2?hit2.type:''}
 function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="note">選好學制、入學年度和系所後顯示。</p>';$('#greq').innerHTML='';renderDone();return}
- const cr=s.credits||{},sum={};let total=0;gd.done.forEach(x=>{const c=+x.credit||0;total+=c;sum[x.type||'']=(sum[x.type||'']||0)+c});
+ const cr=s.credits||{},sum={};let total=0;gd.done.filter(isPass).forEach(x=>{const c=+x.credit||0;total+=c;sum[x.type||'']=(sum[x.type||'']||0)+c});
  let free=sum['']||0;const rows=[];
  TYPES.forEach(([sym,name])=>{if(!sym)return;const req=parseFloat(cr[TKEY[sym]])||0,got=sum[sym]||0;if(!req&&!got)return;const use=req?Math.min(got,req):0;free+=got-use;if(req)rows.push([name,use,req])});
  const freeReq=parseFloat(cr['跨域及自由選修學分'])||0;if(freeReq||free)rows.push(['跨域及自由選修',freeReq?Math.min(free,freeReq):free,freeReq]);
@@ -784,12 +817,12 @@ function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="no
   <div class="gcat">${rows.map(([n,u,q])=>`<span>${n}</span><div class="bar${q&&u>=q?' ok':''}"><i style="width:${q?Math.min(100,u/q*100):100}%"></i></div><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span>`).join('')}</div>`;
  const groups=new Map();s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=groups.get(k)||{name:c.name,type:c.type,need:0};g.need++;groups.set(k,g)});
  const used=new Map();
- $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=gd.done.filter(x=>norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
+ $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=gd.done.filter(x=>isPass(x)&&norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
   const ok=Math.min(g.need,Math.max(0,have));return `<span class="chip${ok>=g.need?' ok':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}</span>`}).join('');
  $('#greqn').textContent='學院指定向度、學生自選向度等通識依類別認列，不在這份清單，請看上方「校訂共同必修」的學分數。';
  renderDone()}
 function renderDone(){const L=gd.done.slice().sort((a,b)=>String(a.term).localeCompare(String(b.term))||a.name.localeCompare(b.name));
- $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.term||'')}</td><td>${esc(x.name)}</td><td class="n">${esc(x.credit)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。可以把每學期的課表加進來，或直接貼上成績單。</p>'}
+ $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>`<tr class="${isPass(x)?'':'fail'}"><td>${esc(x.term||'')}</td><td>${esc(x.name)}${isPass(x)?'':' <small>未通過</small>'}</td><td class="n">${esc(x.credit)}</td><td class="n">${x.score==null||x.score===''?'—':esc(x.score)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。用上面「勾選每學期修過的課」最快。</p>'}
 $('#gdone').addEventListener('change',e=>{const id=e.target.dataset.ty;if(!id)return;const x=gd.done.find(x=>x.id===id);if(x){x.type=e.target.value;saveG();renderGrad()}});
 $('#gdone').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;gd.done=gd.done.filter(x=>x.id!==id);saveG();renderGrad()});
 function addDone(list){let n=0;list.forEach(x=>{if(gd.done.some(y=>norm(y.name)===norm(x.name)&&y.term===x.term))return;gd.done.push({id:nid()+Math.random().toString(36).slice(2,5),...x});n++});saveG();renderGrad();return n}
@@ -807,24 +840,26 @@ function parseTranscript(text){const out=[];let term='';
   let y=null,s=null;if(tk[0]&&/^\d{2,3}$/.test(tk[0])&&tk[1]&&/^[12]$/.test(tk[1])){y=tk[0];s=tk[1]}
   const ni=tk.findIndex(t=>/[\u4e00-\u9fff]{2,}/.test(t)&&!HEAD.test(t)&&!/學年|學期/.test(t));if(ni<0)return;
   let ci=-1;for(let i=ni+1;i<tk.length;i++){if(/^\d{1,2}(\.\d)?$/.test(tk[i])&&+tk[i]<=12){ci=i;break}}if(ci<0)return;
+  {const nidx=[];for(let i=ni+1;i<tk.length;i++)if(/^\d{1,3}(\.\d+)?$/.test(tk[i])&&+tk[i]<=100)nidx.push(i);if(nidx.length>=2&&+tk[nidx[nidx.length-2]]<=12)ci=nidx[nidx.length-2]}
   const name=tk[ni].replace(/^[○△☆●▲★]/,'');const sym=(tk.find(t=>/^[○△☆●▲★]$/.test(t))||(/^[○△☆●▲★]/.test(tk[ni])?tk[ni][0]:''));
   const rest=tk.slice(ci+1).join(' ');let pass=true;
   if(/停修|退選|不及格|未通過|\bW\b|\bF\b|\bX\b/.test(rest))pass=false;
   const nums=tk.slice(ci+1).filter(t=>/^\d{1,3}(\.\d+)?$/.test(t)).map(Number).filter(v=>v<=100);if(nums.length&&!/通過|抵免/.test(rest)){const g=nums[nums.length-1];if(g<60&&g>12)pass=false;else if(nums.length&&g<60&&nums.length>1)pass=false}
   const lt=/^([A-F][+-]?)$/.exec(tk[tk.length-1]||'');if(lt&&/^[EFX]/.test(lt[1]))pass=false;
-  out.push({name,credit:+tk[ci],type:sym||guessType(name),term:y?`${y}-${s}`:term,pass})});return out}
+  out.push({name,credit:+tk[ci],type:sym||guessType(name),term:y?`${y}-${s}`:term,pass,score:nums.length?nums[nums.length-1]:null})});return out}
 let gparsed=[];
-$('#gparse').onclick=()=>{gparsed=parseTranscript($('#gpt').value);$('#gperr').textContent='';
- if(!gparsed.length){$('#gperr').textContent='沒有讀到課程。請確認貼的是成績表格；也可以把幾行貼給開發者調整格式。';$('#gprev').innerHTML='';return}
- $('#gprev').innerHTML=`<p class="note">讀到 ${gparsed.length} 門課，${gparsed.filter(x=>!x.pass).length} 門看起來沒通過（預設不勾）。請檢查後按加入。</p>
-  <table class="gtable"><thead><tr><th></th><th>學期</th><th>課名</th><th>學分</th><th>課別</th></tr></thead><tbody>${gparsed.map((x,i)=>`<tr><td><input type="checkbox" data-pi="${i}"${x.pass?' checked':''} aria-label="加入 ${esc(x.name)}"></td><td>${esc(x.term)}</td><td>${esc(x.name)}</td><td class="n">${x.credit}</td><td><select data-pt="${i}" aria-label="課別">${typeOpts(x.type)}</select></td></tr>`).join('')}</tbody></table>
-  <div class="mbtns" style="justify-content:flex-start"><button type="button" class="btn pri" id="gpadd">加入勾選的課</button></div>`;
- $('#gpadd').onclick=()=>{const L=[...$('#gprev').querySelectorAll('[data-pi]:checked')].map(n=>{const i=+n.dataset.pi,x=gparsed[i];return {name:x.name,credit:x.credit,type:$('#gprev').querySelector(`[data-pt="${i}"]`).value,term:x.term}});
-  const n=addDone(L);$('#gprev').innerHTML='';$('#gpt').value='';$('#gpaste').hidden=true;toast(`已加入 ${n} 門已修課程`)}};
-$('#gclose').onclick=()=>gbg.hidden=true;
-$('#importBtn').onclick=()=>{if(!busy)openImport()};$('#gradBtn').onclick=()=>{if(!busy)openGrad()};
-[ibg,gbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){ibg.hidden=true;gbg.hidden=true}});
+function showPreview(list,fromImg){gparsed=list;$('#gperr').textContent='';
+ if(!list.length){$('#gperr').textContent=fromImg?'照片裡沒有讀到課程。請拍清楚、正面、只拍成績表格，或改用貼上文字。':'沒有讀到課程。請確認貼的是成績表格。';$('#gprev').innerHTML='';return}
+ $('#gprev').innerHTML=`<p class="note">讀到 ${list.length} 門課，${list.filter(x=>!x.pass).length} 門看起來沒通過（預設不勾）。${fromImg?'照片辨識可能有錯字，課名、學分、分數都可以直接改。':''}</p>
+  <table class="gtable"><thead><tr><th></th><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th></tr></thead><tbody>${list.map((x,i)=>`<tr><td><input type="checkbox" data-pi="${i}"${x.pass?' checked':''} aria-label="加入 ${esc(x.name)}"></td><td><input class="pin" data-pterm="${i}" value="${esc(x.term)}" aria-label="學期"></td><td><input class="pin" data-pn="${i}" value="${esc(x.name)}" aria-label="課名"></td><td><input class="pin score" type="number" step="0.5" data-pc="${i}" value="${x.credit}" aria-label="學分"></td><td><input class="pin score" type="number" data-ps="${i}" value="${x.score==null?'':x.score}" aria-label="分數"></td><td><select data-pt="${i}" aria-label="課別">${typeOpts(x.type)}</select></td></tr>`).join('')}</tbody></table>
+  <div class="mbtns left"><button type="button" class="btn pri" id="gpadd">加入勾選的課</button></div>`;
+ const q=(k,i)=>$('#gprev').querySelector(`[data-${k}="${i}"]`).value;
+ $('#gpadd').onclick=()=>{const L=[...$('#gprev').querySelectorAll('[data-pi]:checked')].map(n=>{const i=+n.dataset.pi;const sc=q('ps',i).trim();return {name:q('pn',i).trim(),credit:parseFloat(q('pc',i))||0,type:q('pt',i),term:q('pterm',i).trim(),score:sc===''?null:+sc}}).filter(x=>x.name);
+  const n=addDone(L);$('#gprev').innerHTML='';$('#gpt').value='';$('#gpaste').hidden=true;$('#gocr').textContent='';toast(`已加入 ${n} 門已修課程`)}}
+$('#gparse').onclick=()=>showPreview(parseTranscript($('#gpt').value),false);
+$('#importBtn').onclick=()=>{if(!busy)openImport()};
+ibg.addEventListener('pointerdown',e=>{if(e.target===ibg)ibg.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ibg.hidden=true});
 /* ---------- side-by-side compare ---------- */
 let oth=null,odrag=null;const oboard=$('#oboard'),wrapEl=document.querySelector('.wrap');
 function renderOther(){
@@ -869,7 +904,69 @@ oboard.addEventListener('contextmenu',e=>{if(e.target.closest('.ocard'))e.preven
 $('#iside').onclick=()=>{if(!iCourses.length){$('#ierr').textContent='這個班沒有課可以顯示';return}
  oth={cls:icl.selectedOptions[0].textContent,term:`${iy.value}-${isem.value}`,courses:iCourses.slice()};ibg.hidden=true;renderOther();
  toast('把右邊別班的課拖到你的課表就能加入');oboard.scrollIntoView({behavior:'smooth',block:'nearest'})};
+/* ---------- pages ---------- */
+function showPage(pg){const g=pg==='grad';$('#pgTT').hidden=g;gbg.hidden=!g;document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.pg===(g?'grad':'tt')));
+ try{if(g){if(location.hash!=='#grad')location.hash='grad'}else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(g)openGrad();scrollTo(0,0)}
+document.querySelectorAll('.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(!busy)showPage(a.dataset.pg)}));
+addEventListener('hashchange',()=>showPage(location.hash==='#grad'?'grad':'tt'));
+
+/* ---------- per-term checklist ---------- */
+const isPass=x=>x.score==null||x.score===''||+x.score>=60;
+const sy=$('#sy'),ss=$('#ss'),sdp=$('#sdp'),scl=$('#scl');let tCourses=[],tTerm='';
+const zcoll=(()=>{try{return new Intl.Collator('zh-TW-u-co-zhuyin')}catch(e){return new Intl.Collator('zh-TW')}})();
+function fillTermPicker(){const t=curTerm(),y0=+gd.yr||+t.y,ys=[];for(let y=y0;y<=Math.max(+t.y,y0);y++)ys.push(y);
+ setOpts(sy,ys.map(y=>[y,`${y} 學年度（${y-y0+1} 年級）`]),sy.value&&ys.includes(+sy.value)?sy.value:String(y0));loadTermDepts()}
+async function loadTermDepts(){$('#serr2').textContent='';$('#slist').innerHTML='';$('#sstat').textContent='讀取班級清單…';let dep;
+ try{dep=await getJSON(`${sy.value}/${ss.value}/department.json`)}catch(e){$('#serr2').textContent='這個學期還沒有資料';$('#sstat').textContent='';sdp.innerHTML='';scl.innerHTML='';return}
+ sdp._d=dep;const base=(gd.dep||'').replace(/【.*】/,'');const short=base.replace(/系$|學士班$/,'');
+ const cur=dep.find(d=>d.name===base)||dep.find(d=>short&&d.name.startsWith(short));
+ setOpts(sdp,dep.map((d,i)=>[i,d.name]).sort((a,b)=>zcoll.compare(a[1],b[1])),cur?dep.indexOf(cur):null);fillTermClass()}
+function fillTermClass(){const d=(sdp._d||[])[+sdp.value];if(!d){scl.innerHTML='';return}const grade=+sy.value-(+gd.yr||+sy.value)+1;
+ const sec=(/([甲乙丙丁戊])$/.exec(st.title.cls||'')||[])[1]||'';const stem=d.name.replace(/系$|所$|學士班$/,'')+('一二三四五'[grade-1]||'');
+ const hit=d.class.find(c=>c.name===stem+sec)||d.class.find(c=>c.name.startsWith(stem));setOpts(scl,d.class.map(c=>[c.id,c.name]),hit?hit.id:null);loadTermCourses()}
+const REQ=/[▲●△○]/;
+async function loadTermCourses(){const id=scl.value;$('#slist').innerHTML='';$('#ssaved').textContent='';if(!id)return;
+ $('#sstat').textContent='下載這學期的課程資料（約 4 MB，第一次比較久）…';let all;try{all=await getJSON(`${sy.value}/${ss.value}/main.json`)}catch(e){$('#serr2').textContent='課程資料下載失敗，請再試一次';$('#sstat').textContent='';return}
+ if(scl.value!==id)return;tTerm=`${sy.value}-${ss.value}`;
+ tCourses=all.filter(x=>(x.class||[]).some(c=>c.code===id)).sort((a,b)=>(REQ.test(b.courseType)?1:0)-(REQ.test(a.courseType)?1:0));
+ const any=gd.done.some(x=>x.term===tTerm);const nreq=tCourses.filter(x=>REQ.test(x.courseType)).length;
+ $('#sstat').textContent=`${scl.selectedOptions[0].textContent} ${tTerm}：${tCourses.length} 門課，其中必修 ${nreq} 門${any?'（已讀入你之前存的紀錄）':'（必修先幫你勾好了）'}`;
+ $('#slist').innerHTML=tCourses.length?`<table class="gtable"><thead><tr><th>修過</th><th>課別</th><th>課名</th><th>學分</th><th>分數</th></tr></thead><tbody>${tCourses.map((x,i)=>{const ex=gd.done.find(d=>d.term===tTerm&&norm(d.name)===norm(x.name.zh));const on=ex?true:(!any&&REQ.test(x.courseType));
+  return `<tr><td><input type="checkbox" class="ck" data-si="${i}"${on?' checked':''} aria-label="修過 ${esc(x.name.zh)}"></td><td class="tsym">${esc(x.courseType)}</td><td>${esc(x.name.zh)}</td><td class="n">${esc(x.credit)}</td><td><input class="score" type="number" min="0" max="100" inputmode="numeric" data-sc="${i}" value="${ex&&ex.score!=null?esc(ex.score):''}" placeholder="—" aria-label="${esc(x.name.zh)} 分數"></td></tr>`}).join('')}</tbody></table>`:'<p class="note">這個班這學期沒有課程資料。</p>'}
+sy.onchange=loadTermDepts;ss.onchange=loadTermDepts;sdp.onchange=fillTermClass;scl.onchange=loadTermCourses;
+$('#slist').addEventListener('input',e=>{const i=e.target.dataset.sc;if(i!=null&&e.target.value!==''){const ck=$('#slist').querySelector(`[data-si="${i}"]`);if(ck)ck.checked=true}});
+$('#ssave').onclick=()=>{if(!tCourses.length)return;const names=new Set(tCourses.map(x=>norm(x.name.zh)));const keep=gd.done.filter(x=>!(x.term===tTerm&&names.has(norm(x.name))));let n=0,ok=0;
+ tCourses.forEach((x,i)=>{if(!$('#slist').querySelector(`[data-si="${i}"]`).checked)return;const v=$('#slist').querySelector(`[data-sc="${i}"]`).value.trim();const sc=v===''?null:Math.max(0,Math.min(100,+v));
+  keep.push({id:nid()+Math.random().toString(36).slice(2,5),name:x.name.zh,credit:parseFloat(x.credit)||0,type:x.courseType||'',term:tTerm,score:sc,cls:scl.selectedOptions[0].textContent});n++;if(sc==null||sc>=60)ok++});
+ gd.done=keep;saveG();renderGrad();$('#ssaved').textContent=`已儲存 ${n} 門，通過 ${ok} 門`;toast(`${tTerm} 已儲存`)};
+$('#snext').onclick=()=>{if(ss.value==='1'){ss.value='2'}else{const o=[...sy.options].map(o=>o.value);const i=o.indexOf(sy.value);if(i<o.length-1){sy.value=o[i+1];ss.value='1'}else{toast('已經是最後一學期');return}}loadTermDepts()};
+
+/* ---------- OCR ---------- */
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
+function fixName(n){const pool=new Set();const s=stdNow();if(s)s.courses.forEach(c=>pool.add(c.name));tCourses.forEach(x=>pool.add(x.name.zh));st.courses.forEach(c=>pool.add(c.name));
+ if(pool.has(n))return n;let best=n,bs=0;const ca=[...n];pool.forEach(p=>{const cb=[...p];let com=0;const bag=cb.slice();ca.forEach(ch=>{const k=bag.indexOf(ch);if(k>=0){com++;bag.splice(k,1)}});const sc=2*com/(ca.length+cb.length);if(sc>bs){bs=sc;best=p}});return bs>=0.6?best:n}
+async function prepImage(file){const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const W=bm.width,H=bm.height;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,0,0);
+ const im=x.getImageData(0,0,W,H),d=im.data,dark=new Uint8Array(W*H);let sum=0;
+ for(let i=0,j=0;i<d.length;i+=4,j++){const g=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;d[i]=g;sum+=g}
+ const mean=sum/(W*H),inv=mean<128;
+ for(let i=0,j=0;i<d.length;i+=4,j++){let g=d[i];if(inv)g=255-g;d[i]=g;dark[j]=g<160?1:0}
+ const dark0=dark.slice();const lines=[];for(let y=0;y<H;y++){let run=0,m=0;for(let k=0;k<W;k++){run=dark[y*W+k]?run+1:0;if(run>m)m=run}if(m>W*.15){lines.push(y);for(let k=0;k<W;k++)if(dark[y*W+k]){dark[y*W+k]=0;d[(y*W+k)*4]=255}}}
+ const ys=[];lines.forEach(y=>{if(!ys.length||y-ys[ys.length-1]>3)ys.push(y)});const gaps=ys.slice(1).map((y,i)=>y-ys[i]).sort((a,b)=>a-b);
+ if(gaps.length){const vt=gaps[Math.floor(gaps.length/2)]*1.3;for(let k=0;k<W;k++){let run=0,m=0;for(let y=0;y<H;y++){run=dark0[y*W+k]?run+1:0;if(run>m)m=run}if(m>vt)for(let y=0;y<H;y++)if(dark0[y*W+k])d[(y*W+k)*4]=255}}
+ for(let i=0;i<d.length;i+=4){const v=d[i]<160?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}x.putImageData(im,0,0);
+ const sc=Math.min(3,Math.max(1,2000/W));if(sc===1)return c;const o=document.createElement('canvas');o.width=Math.round(W*sc);o.height=Math.round(H*sc);const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,0,0,o.width,o.height);return o}
+$('#gimg').addEventListener('change',async()=>{const f=$('#gimg').files&&$('#gimg').files[0];$('#gimg').value='';if(!f)return;const out=$('#gocr');$('#gperr').textContent='';
+ try{out.textContent='整理照片中…';const img=await prepImage(f);
+  out.textContent='載入文字辨識引擎（第一次約 5 MB，請稍候）…';if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const w=await Tesseract.createWorker('chi_tra+eng',1,{logger:m=>{if(m.status==='recognizing text')out.textContent=`辨識中 ${Math.round(m.progress*100)}%…`}});
+  await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});const r=await w.recognize(img);await w.terminate();
+  const text=r.data.text.replace(/[“”"'‘’\[\]|「」『』{}]/g,' ').replace(/([\u4e00-\u9fff（）()])[ \t]+(?=[\u4e00-\u9fff（）()])/g,'$1');out.textContent='辨識完成，請檢查下面的結果。';
+  showPreview(parseTranscript(text).map(x=>{const n=fixName(x.name);return {...x,name:n,type:guessType(n)||x.type}}),true)}
+ catch(e){out.textContent='';$('#gperr').textContent='文字辨識失敗，請確認網路，或改用貼上文字'}});
 $('#fty').innerHTML=typeOpts('');
+if(location.hash==='#grad')setTimeout(()=>showPage('grad'),0);
 renderCards();renderBin();
 if(!firstRun)$('#saved').textContent=`✓ 課表已存在這個瀏覽器，關掉再開也會在`;
 if(firstRun)openWelcome();
