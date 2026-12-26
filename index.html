@@ -41,7 +41,7 @@ button{font:inherit;color:inherit}
 .ibtn:hover{background:#20242c;color:var(--ink)}.ibtn:focus-visible{outline:2px solid var(--acc)}
 .ibtn i{font-size:18px}
 @media (max-width:600px){.acts{margin-left:0}.btn{padding:0 11px}}
-.acts{margin-left:auto;display:flex;gap:8px}
+.acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #343944;background:var(--panel);cursor:pointer}
 .btn:hover{background:#20242c}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn i{font-size:18px}
@@ -57,6 +57,8 @@ button{font:inherit;color:inherit}
     <div class="sub" id="hSub"></div>
   </div>
   <div class="acts">
+    <button class="btn" id="importBtn"><i class="ti ti-school" aria-hidden="true"></i>匯入班級</button>
+    <button class="btn" id="gradBtn"><i class="ti ti-certificate" aria-hidden="true"></i>畢業學分</button>
     <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享</button>
     <button class="btn" id="saveBtn" title="儲存並下載備份檔"><i class="ti ti-device-floppy" aria-hidden="true"></i>儲存</button>
     <button class="btn" id="undoBtn" title="復原 (Ctrl+Z)"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>復原</button>
@@ -100,6 +102,7 @@ button{font:inherit;color:inherit}
   <section class="board">
     <div class="tt" id="tt"></div>
     <div class="tray" id="tray"></div>
+    <p class="src">課程資料來源：北科課程系統，經 <a href="https://github.com/gnehs/ntut-course-crawler-node">gnehs/ntut-course-crawler-node</a>（MIT）整理。</p>
   </section>
 
 <style>
@@ -188,7 +191,7 @@ button{font:inherit;color:inherit}
       <label>開始<select id="fs"></select></label>
       <label>結束<select id="fx"></select></label>
     </div>
-    <label>學分（預設 1 小時 = 1 學分，可自行修改）<input type="number" id="fcred" min="0" max="20" step="0.5" inputmode="decimal"></label>
+    <div class="row2"><label>學分（預設 1 小時 = 1 學分）<input type="number" id="fcred" min="0" max="20" step="0.5" inputmode="decimal"></label><label>課別<select id="fty"></select></label></div>
     <label>顏色</label>
     <div class="sws" id="sws"></div>
     <div class="mbtns">
@@ -273,6 +276,89 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 <style>.kh{font-size:12px;color:#6f7682;margin-top:-4px}</style>
+<style>
+.modal.xl{width:min(820px,100%)}
+.ilist{display:grid;gap:6px;max-height:42vh;overflow:auto;padding-right:4px}
+.irow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #2a2f38;border-radius:10px;cursor:pointer;color:var(--ink)!important;font-size:14px!important}
+.irow input{width:18px;height:18px;min-height:0;margin-top:3px;accent-color:var(--acc)}
+.irow small{display:block;color:var(--mut);font-size:12px}
+.sym{display:inline-block;min-width:1.4em;text-align:center;color:var(--acc)}
+.gtot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.gtot b{font-size:34px;font-weight:700;line-height:1}.gtot span{color:var(--mut)}
+.bar{height:10px;border-radius:6px;background:#1c2027;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bar.ok i{background:#6fd18f}
+.gcat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:14px}
+.gcat .lack{color:var(--warn);font-size:13px;white-space:nowrap}.gcat .done{color:#6fd18f;font-size:13px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid #333944;color:var(--mut)}
+.chip.ok{border-color:#2f6b44;color:#8fe0aa;background:rgba(111,209,143,.08)}
+.gtable{width:100%;border-collapse:collapse;font-size:14px}
+.gtable td,.gtable th{padding:6px 6px;border-bottom:1px solid #22262d;text-align:left}
+.gtable th{color:var(--mut);font-weight:400;font-size:12px}
+.gtable td.n{text-align:right;font-variant-numeric:tabular-nums}
+.gtable select{min-height:32px;font-size:14px;padding:0 6px}
+.xbtn{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;min-width:32px;min-height:32px}
+.xbtn:hover{color:#ff8a7a}
+.grow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.gsec{display:grid;gap:10px;padding-top:12px;border-top:1px solid #22262d}
+.gsec h3{margin:0;font-size:16px;font-weight:500}
+.modal textarea.paste{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;padding:8px 10px;width:100%;min-height:110px;resize:vertical}
+.src{margin-top:10px;font-size:12px;color:#5f6671}.src a{color:#8c93a0}
+@media (max-width:600px){.grow{grid-template-columns:1fr 1fr}.gcat{grid-template-columns:minmax(0,1fr) auto}.gcat .bar{grid-column:1/-1;order:3}}
+</style>
+<div class="mbg" id="ibg" hidden>
+  <div class="modal xl" role="dialog" aria-label="匯入班級課表">
+    <h2>匯入班級課表</h2>
+    <p class="note">選好班級後，整班課表會自動排進格子。也可以只勾別班的幾門課加進來。</p>
+    <div class="row3"><label>學年度<select id="iy"></select></label><label>學期<select id="is"></select></label><label>系所<select id="idp"></select></label></div>
+    <label>班級<select id="icl"></select></label>
+    <span class="err" id="ierr"></span>
+    <p class="note" id="istat"></p>
+    <div class="ilist" id="ilist"></div>
+    <div class="mbtns">
+      <button type="button" class="btn" id="iclose">關閉</button>
+      <button type="button" class="btn" id="iadd"><i class="ti ti-plus" aria-hidden="true"></i>加入勾選的課</button>
+      <button type="button" class="btn pri" id="ireplace">用這個班的課表取代</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="gbg" hidden>
+  <div class="modal xl" role="dialog" aria-label="畢業學分試算">
+    <h2>畢業學分試算</h2>
+    <div class="row3"><label>學制<select id="gdiv"></select></label><label>入學年度<select id="gyr"></select></label><label>系所<select id="gdep"></select></label></div>
+    <span class="err" id="gerr"></span>
+    <div id="gsum"></div>
+    <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div><p class="note" id="greqn"></p></div>
+    <div class="gsec">
+      <h3>已修過的課</h3>
+      <div class="brow" style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn" id="gfromtt"><i class="ti ti-calendar-plus" aria-hidden="true"></i>加入目前課表的課</button>
+        <button type="button" class="btn" id="gmanbtn"><i class="ti ti-plus" aria-hidden="true"></i>手動新增</button>
+        <button type="button" class="btn" id="gpastebtn"><i class="ti ti-clipboard-text" aria-hidden="true"></i>貼上成績單</button>
+      </div>
+      <div id="gman" hidden>
+        <div class="grow">
+          <label>課名<input id="gmn" autocomplete="off"></label>
+          <label>學分<input id="gmc" type="number" min="0" max="20" step="0.5" value="3" inputmode="decimal"></label>
+          <label>課別<select id="gmt"></select></label>
+          <label>學期<input id="gmterm" autocomplete="off" placeholder="113-1"></label>
+          <button type="button" class="btn pri" id="gmadd">加入</button>
+        </div>
+        <span class="err" id="gmerr"></span>
+      </div>
+      <div id="gpaste" hidden>
+        <p class="note">到學校系統的「歷年成績」頁面，全選表格複製，貼在下面。不及格、停修的課會自動排除，加入前可以先檢查。</p>
+        <textarea class="paste" id="gpt" placeholder="把歷年成績表格整個貼上"></textarea>
+        <div class="mbtns" style="justify-content:flex-start"><button type="button" class="btn" id="gparse">解析</button></div>
+        <span class="err" id="gperr"></span>
+        <div id="gprev"></div>
+      </div>
+      <div id="gdone"></div>
+    </div>
+    <p class="note">試算僅供參考，實際畢業資格以教務處審核為準。博雅、向度等通識課依學校規定認列，這裡只算學分。</p>
+    <div class="mbtns"><button type="button" class="btn pri" id="gclose">關閉</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -407,7 +493,7 @@ fun.addEventListener('change',()=>{$('#frow').classList.toggle('dim',fun.checked
 const setColor=c=>{fc.value=col(c);sws.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===fc.value.toLowerCase()))};
 sws.addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){colorTouched=true;setColor(b.dataset.c)}});
 fc.addEventListener('input',()=>{colorTouched=true;setColor(fc.value)});
-function openModal(mode,c){mctx={mode,id:c.id};$('#mt').textContent=mode==='add'?'新增課程':'編輯課程';
+function openModal(mode,c){mctx={mode,id:c.id};$('#fty').value=c.type||'';$('#mt').textContent=mode==='add'?'新增課程':'編輯課程';
  const un=!timed(c);fn.value=c.name||'';ft.value=c.teacher||'';fr.value=c.room||'';fd.value=c.d??0;fs.value=c.s??0;fx.value=c.e??0;fe.textContent='';
  fun.checked=un;$('#frow').classList.toggle('dim',un);
  const auto=un?1:hours(c);fcred.value=typeof c.cred==='number'?c.cred:auto;credTouched=mode==='edit'&&+fcred.value!==auto;
@@ -419,7 +505,7 @@ mbg.addEventListener('pointerdown',e=>{if(e.target===mbg)closeModal()});
 $('#form').addEventListener('submit',e=>{e.preventDefault();const name=fn.value.trim();if(!name){fe.textContent='請輸入課程名稱';fn.focus();return}
  let s=+fs.value,x=+fx.value;if(x<s)[s,x]=[x,s];
  const un=fun.checked;let cr=parseFloat(fcred.value);if(!isFinite(cr)||cr<0)cr=un?1:x-s+1;cr=Math.min(20,Math.round(cr*10)/10);
- const o={name,teacher:ft.value.trim(),room:fr.value.trim(),d:un?null:+fd.value,s:un?null:s,e:un?null:x,color:fc.value,cred:cr};
+ const o={name,teacher:ft.value.trim(),room:fr.value.trim(),d:un?null:+fd.value,s:un?null:s,e:un?null:x,color:fc.value,cred:cr,type:$('#fty').value};
  const sib=sameName(name,mctx.mode==='add'?null:mctx.id).filter(c=>c.color.toLowerCase()!==o.color.toLowerCase());const others=clone(sib);sib.forEach(c=>c.color=o.color);
  if(mctx.mode==='add'){const c={id:nid(),...o};st.courses.push(c);undo.push({t:'add',id:c.id,others});save();renderCards();pop(cardEl(c.id))}
  else{const c=st.courses.find(c=>c.id===mctx.id);if(c){undo.push({t:'edit',before:clone(c),others});Object.assign(c,o);save();renderCards();pop(cardEl(c.id))}}
@@ -469,7 +555,7 @@ $('#undoBtn').onclick=doUndo;
 $('#resetBtn').onclick=()=>{if(busy)return;if(!st.courses.length){toast('課表已經是空的');return}undo.push({t:'reset',before:clone(st),msg:'已復原：清空'});st=fresh();save();renderCards();renderBin();toast('已清空課表，可按復原取消')};
 
 const tbg=$('#tbg'),sbg=$('#sbg'),wbg=$('#wbg');
-function anyOpen(){return !mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden}
+function anyOpen(){return !mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden||!$('#ibg').hidden||!$('#gbg').hidden}
 [tbg,sbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
 
 const FL=[fn,ft,fr];
@@ -499,12 +585,12 @@ $('#wform').addEventListener('submit',e=>{e.preventDefault();const y=$('#wy').va
 $('#wimp').onclick=()=>{let r;try{r=decode($('#wcode').value)}catch(e){$('#wcerr').textContent='分享碼不完整或格式不對';return}
  st={title:r.title,courses:r.courses,bin:[]};save();renderCards();renderBin();wbg.hidden=true;toast(`已載入 ${r.courses.length} 門課`)};
 
-function encode(){const o={v:2,t:st.title,c:st.courses.map(c=>[c.name,c.teacher,c.room,c.d,c.s,c.e,c.color,credOf(c)])};
+function encode(){const o={v:2,t:st.title,c:st.courses.map(c=>[c.name,c.teacher,c.room,c.d,c.s,c.e,c.color,credOf(c),c.type||''])};
  let b='';new TextEncoder().encode(JSON.stringify(o)).forEach(x=>b+=String.fromCharCode(x));return 'TT1.'+btoa(b)}
 function decode(str){const s=String(str).replace(/\s+/g,'');if(!s.startsWith('TT1.'))throw 0;
  const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(4)),ch=>ch.charCodeAt(0))));
  const ok=a=>Array.isArray(a)&&typeof a[0]==='string'&&a[0].trim()&&((a[3]==null&&a[4]==null&&a[5]==null)||([3,4,5].every(j=>Number.isInteger(a[j]))&&a[3]>=0&&a[3]<5&&a[4]>=0&&a[5]<P.length&&a[4]<=a[5]));
- const courses=(Array.isArray(o.c)?o.c:[]).filter(ok).map((a,i)=>({id:nid()+i,name:a[0].trim().slice(0,60),teacher:String(a[1]||'').slice(0,60),room:String(a[2]||'').slice(0,40),d:a[3]??null,s:a[4]??null,e:a[5]??null,color:col(a[6]),cred:o.v===1?(a[7]===0?0:(a[3]==null?1:a[5]-a[4]+1)):(typeof a[7]==='number'&&a[7]>=0?Math.min(20,a[7]):(a[3]==null?1:a[5]-a[4]+1))}));
+ const courses=(Array.isArray(o.c)?o.c:[]).filter(ok).map((a,i)=>({id:nid()+i,name:a[0].trim().slice(0,60),teacher:String(a[1]||'').slice(0,60),room:String(a[2]||'').slice(0,40),d:a[3]??null,s:a[4]??null,e:a[5]??null,color:col(a[6]),cred:o.v===1?(a[7]===0?0:(a[3]==null?1:a[5]-a[4]+1)):(typeof a[7]==='number'&&a[7]>=0?Math.min(20,a[7]):(a[3]==null?1:a[5]-a[4]+1)),type:typeof a[8]==='string'&&/^[○△☆●▲★]?$/.test(a[8])?a[8]:''}));
  if(!courses.length)throw 0;
  const title=o.t&&typeof o.t.term==='string'?{term:o.t.term.slice(0,20),cls:String(o.t.cls||'').slice(0,30)}:{...st.title};
  return {title,courses}}
@@ -601,14 +687,131 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bpick)closePop()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 $('#saveBtn').onclick=()=>{save();
  const t=st.title,name=`課表備份-${t.term||'未命名'}${t.cls?'-'+t.cls:''}.json`.replace(/[\\/:*?"<>|]/g,'_');
- try{const blob=new Blob([JSON.stringify({app:'schedule-classes',v:2,saved:new Date().toISOString(),code:encode()},null,1)],{type:'application/json'});
+ try{const blob=new Blob([JSON.stringify({app:'schedule-classes',v:2,saved:new Date().toISOString(),code:encode(),grad:gd},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}catch(e){}
  toast(saveOk?'已儲存，並下載備份檔':'已下載備份檔')};
 document.querySelectorAll('.bkfile').forEach(inp=>inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
- let r;try{const j=JSON.parse(await f.text());r=decode(j.code||'')}catch(e){toast('這不是課表備份檔');return}
+ let r;try{const j=JSON.parse(await f.text());r=decode(j.code||'');if(j.grad&&Array.isArray(j.grad.done)){gd={...gd,...j.grad};saveG()}}catch(e){toast('這不是課表備份檔');return}
  if(!wbg.hidden){st={title:r.title,courses:r.courses,bin:[]};wbg.hidden=true}
  else{undo.push({t:'reset',before:clone(st),msg:'已復原：開啟備份檔'});st={title:r.title,courses:r.courses,bin:st.bin};sbg.hidden=true}
  save();renderCards();renderBin();toast(`已從備份檔載入 ${r.courses.length} 門課`)}));
+const API='https://gnehs.github.io/ntut-course-crawler-node';
+const jcache={};
+async function getJSON(p){if(jcache[p])return jcache[p];const r=await fetch(`${API}/${p}`);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();jcache[p]=j;return j}
+const TYPES=[['▲','校訂專業必修'],['●','部訂專業必修'],['★','專業選修'],['△','校訂共同必修'],['○','部訂共同必修'],['☆','共同選修'],['','其他／自由選修']];
+const TKEY={'○':'部訂共同必修學分','△':'校訂共同必修學分','☆':'共同選修學分','●':'部訂專業必修學分','▲':'校訂專業必修學分','★':'專業選修學分'};
+const typeOpts=v=>TYPES.map(([s,n])=>`<option value="${s}"${s===(v||'')?' selected':''}>${s?s+' ':''}${n}</option>`).join('');
+const DAYK=['mon','tue','wed','thu','fri'];const PIDX={};P.forEach((p,i)=>PIDX[p[0]]=i);
+const norm=s=>String(s||'').replace(/\s+/g,'').replace(/（/g,'(').replace(/）/g,')');
+const setOpts=(sel,list,val)=>{sel.innerHTML=list.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(val!=null&&list.some(x=>String(x[0])===String(val)))sel.value=val};
+const gradeOf=cls=>{const m=/([一二三四五1-5])[甲乙丙丁戊A-Z]?$/.exec(cls||'');return m?('一二三四五'.indexOf(m[1])+1||+m[1]):0};
+const deptGuess=cls=>{const m=/^(.+?)[一二三四五1-5][甲乙丙丁戊]?$/.exec(cls||'');return m?m[1]:''};
+const curTerm=()=>{const v=/^(\d+)-(\d)$/.exec(st.title.term||'');const n=nowTerm();return v?{y:v[1],s:v[2]}:{y:String(n.y),s:String(n.s)}};
+
+/* ---------- class import ---------- */
+const ibg=$('#ibg'),iy=$('#iy'),isem=$('#is'),idp=$('#idp'),icl=$('#icl');let iCourses=[],iDept=[];
+const istat=t=>$('#istat').textContent=t;
+function runsOf(x){const out=[];DAYK.forEach((k,di)=>{const idx=((x.time&&x.time[k])||[]).map(v=>PIDX[v]).filter(i=>i!=null).sort((a,b)=>a-b);
+  let s=null,p=null;idx.forEach(i=>{if(s==null){s=p=i}else if(i===p+1)p=i;else{out.push({d:di,s,e:p});s=p=i}});if(s!=null)out.push({d:di,s,e:p})});return out}
+const runText=r=>r.length?r.map(x=>`週${DAYS[x.d]} ${P[x.s][0]}${x.e>x.s?'–'+P[x.e][0]:''}`).join('、'):'未定時間';
+function toCards(x,colorMap){const name=x.name.zh,teacher=(x.teacher||[]).map(t=>t.name||t).join('、'),room=(x.classroom||[]).map(r=>r.name||r).join('、'),cr=parseFloat(x.credit)||0,type=x.courseType||'';
+ let color=colorMap[name];if(!color){const ex=st.courses.find(c=>c.name===name);color=ex?ex.color:PAL[Object.keys(colorMap).length%PAL.length];colorMap[name]=color}
+ const r=runsOf(x);if(!r.length)return [{id:nid()+Math.random().toString(36).slice(2,5),name,teacher,room,d:null,s:null,e:null,color,cred:cr,type}];
+ return r.map((q,j)=>({id:nid()+Math.random().toString(36).slice(2,5),name,teacher,room,d:q.d,s:q.s,e:q.e,color,cred:j===0?cr:0,type}))}
+async function openImport(){ibg.hidden=false;$('#ierr').textContent='';
+ try{if(!iy.options.length){istat('讀取學期清單…');const m=await getJSON('main.json');const ys=Object.keys(m).sort((a,b)=>b-a);setOpts(iy,ys.map(y=>[y,y+' 學年度']),curTerm().y);iy._m=m}
+  await fillSem()}catch(e){$('#ierr').textContent='連不到課程資料，請確認網路後再試一次';istat('')}}
+async function fillSem(){const sems=(iy._m[iy.value]||[1,2]).map(String);setOpts(isem,sems.map(s=>[s,s==='1'?'上學期':s==='2'?'下學期':'第'+s+'學期']),curTerm().s);await fillDept()}
+async function fillDept(){istat('讀取班級清單…');try{iDept=await getJSON(`${iy.value}/${isem.value}/department.json`)}catch(e){$('#ierr').textContent='這個學期還沒有資料';iDept=[];idp.innerHTML='';icl.innerHTML='';$('#ilist').innerHTML='';istat('');return}
+ const g=deptGuess(st.title.cls);const cur=iDept.find(d=>d.class.some(c=>c.name===st.title.cls))||iDept.find(d=>g&&d.name.startsWith(g));
+ setOpts(idp,iDept.map((d,i)=>[i,d.name]),cur?iDept.indexOf(cur):null);fillClass()}
+function fillClass(){const d=iDept[+idp.value];if(!d){icl.innerHTML='';return}setOpts(icl,d.class.map(c=>[c.id,c.name]),(d.class.find(c=>c.name===st.title.cls)||{}).id);loadClass()}
+async function loadClass(){const id=icl.value;$('#ilist').innerHTML='';$('#ierr').textContent='';if(!id)return;
+ istat('下載全校課程資料中（約 4 MB，第一次比較久）…');let all;try{all=await getJSON(`${iy.value}/${isem.value}/main.json`)}catch(e){$('#ierr').textContent='課程資料下載失敗，請再試一次';istat('');return}
+ if(icl.value!==id)return;iCourses=all.filter(x=>(x.class||[]).some(c=>c.code===id));
+ const tot=iCourses.reduce((n,x)=>n+(parseFloat(x.credit)||0),0);istat(`${icl.selectedOptions[0].textContent}：${iCourses.length} 門課，共 ${tot} 學分`);
+ $('#ilist').innerHTML=iCourses.map((x,i)=>`<label class="irow"><input type="checkbox" data-i="${i}" checked><span><span class="sym">${esc(x.courseType||'')}</span><b>${esc(x.name.zh)}</b><small>${esc(runText(runsOf(x)))} · ${esc(x.credit)} 學分${(x.teacher||[]).length?' · '+esc(x.teacher.map(t=>t.name||t).join('、')):''}</small></span></label>`).join('')||'<p class="note">這個班沒有開課資料。</p>'}
+const picked=()=>[...$('#ilist').querySelectorAll('input:checked')].map(n=>iCourses[+n.dataset.i]);
+iy.onchange=()=>fillSem();isem.onchange=()=>fillDept();idp.onchange=fillClass;icl.onchange=loadClass;
+$('#iclose').onclick=()=>ibg.hidden=true;
+$('#ireplace').onclick=()=>{const L=picked();if(!L.length){$('#ierr').textContent='至少勾一門課';return}const cm={};const cards=L.flatMap(x=>toCards(x,cm));
+ undo.push({t:'reset',before:clone(st),msg:'已復原：匯入班級課表'});st={title:{term:`${iy.value}-${isem.value}`,cls:icl.selectedOptions[0].textContent},courses:cards,bin:st.bin};
+ save();renderCards();renderBin();ibg.hidden=true;toast(`已匯入 ${L.length} 門課，可按復原取消`)};
+$('#iadd').onclick=()=>{const L=picked().filter(x=>!st.courses.some(c=>c.name===x.name.zh));if(!L.length){$('#ierr').textContent='勾選的課都已經在課表裡了';return}const cm={};const cards=L.flatMap(x=>toCards(x,cm));
+ undo.push({t:'reset',before:clone(st),msg:'已復原：加入別班的課'});st.courses.push(...cards);save();renderCards();ibg.hidden=true;toast(`已加入 ${L.length} 門課，可按復原取消`)};
+
+/* ---------- graduation ---------- */
+const GKEY='dajia-grad-v1';let gd={div:'四技',yr:'',dep:'',done:[]};
+try{const j=JSON.parse(localStorage.getItem(GKEY));if(j&&Array.isArray(j.done))gd={...gd,...j}}catch(e){}
+const saveG=()=>{try{localStorage.setItem(GKEY,JSON.stringify(gd))}catch(e){}};
+const gbg=$('#gbg'),gdiv=$('#gdiv'),gyr=$('#gyr'),gdep=$('#gdep');let gstd=null;
+const stdNow=()=>gstd&&gstd[gd.div]&&gstd[gd.div][gd.dep];
+$('#gmt').innerHTML=typeOpts('★');
+async function openGrad(){gbg.hidden=false;$('#gerr').textContent='';
+ try{if(!gyr.options.length){const ys=await getJSON('standards.json');const t=curTerm(),g=gradeOf(st.title.cls);const guess=g?String(+t.y-(g-1)):t.y;
+   setOpts(gyr,ys.map(y=>[y,y+' 學年度入學']),gd.yr||guess);gd.yr=gyr.value}
+  await loadStd()}catch(e){$('#gerr').textContent='連不到課程標準資料，請確認網路後再試一次'}
+ renderGrad()}
+async function loadStd(){$('#gsum').innerHTML='<p class="note">讀取課程標準…</p>';gstd=await getJSON(`${gyr.value}/standard.json`);
+ const divs=['四技','二技','進修部四技','五專'].filter(k=>gstd[k]);if(!gstd[gd.div])gd.div=divs[0]||'';setOpts(gdiv,divs.map(k=>[k,k]),gd.div);fillGDep()}
+function fillGDep(){const keys=Object.keys(gstd[gd.div]||{}).filter(k=>!/^通識中心|^校院級/.test(k));const g=deptGuess(st.title.cls);
+ if(!keys.includes(gd.dep))gd.dep=keys.find(k=>g&&k.startsWith(g))||keys[0]||'';setOpts(gdep,keys.map(k=>[k,k]),gd.dep);saveG()}
+gyr.onchange=async()=>{gd.yr=gyr.value;try{await loadStd()}catch(e){$('#gerr').textContent='這個入學年度沒有資料'}renderGrad()};
+gdiv.onchange=()=>{gd.div=gdiv.value;fillGDep();renderGrad()};gdep.onchange=()=>{gd.dep=gdep.value;saveG();renderGrad()};
+function guessType(name){const s=stdNow();const n=norm(name);const hit=s&&s.courses.find(c=>norm(c.name)===n);if(hit)return hit.type;const hit2=st.courses.find(c=>norm(c.name)===n&&c.type);return hit2?hit2.type:''}
+function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="note">選好學制、入學年度和系所後顯示。</p>';$('#greq').innerHTML='';renderDone();return}
+ const cr=s.credits||{},sum={};let total=0;gd.done.forEach(x=>{const c=+x.credit||0;total+=c;sum[x.type||'']=(sum[x.type||'']||0)+c});
+ let free=sum['']||0;const rows=[];
+ TYPES.forEach(([sym,name])=>{if(!sym)return;const req=parseFloat(cr[TKEY[sym]])||0,got=sum[sym]||0;if(!req&&!got)return;const use=req?Math.min(got,req):0;free+=got-use;if(req)rows.push([name,use,req])});
+ const freeReq=parseFloat(cr['跨域及自由選修學分'])||0;if(freeReq||free)rows.push(['跨域及自由選修',freeReq?Math.min(free,freeReq):free,freeReq]);
+ const need=parseFloat(cr['最低畢業學分數'])||0;const r1=v=>Math.round(v*10)/10;
+ $('#gsum').innerHTML=`<div class="gtot"><b>${r1(total)}</b><span>/ ${need} 學分（最低畢業學分）</span><span>${total>=need?'總學分已達標':'還差 '+r1(need-total)+' 學分'}</span></div>
+  <div class="bar${total>=need?' ok':''}" style="margin:8px 0 14px"><i style="width:${need?Math.min(100,total/need*100):0}%"></i></div>
+  <div class="gcat">${rows.map(([n,u,q])=>`<span>${n}</span><div class="bar${q&&u>=q?' ok':''}"><i style="width:${q?Math.min(100,u/q*100):100}%"></i></div><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span>`).join('')}</div>`;
+ const groups=new Map();s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=groups.get(k)||{name:c.name,type:c.type,need:0};g.need++;groups.set(k,g)});
+ const used=new Map();
+ $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=gd.done.filter(x=>norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
+  const ok=Math.min(g.need,Math.max(0,have));return `<span class="chip${ok>=g.need?' ok':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}</span>`}).join('');
+ $('#greqn').textContent='學院指定向度、學生自選向度等通識依類別認列，不在這份清單，請看上方「校訂共同必修」的學分數。';
+ renderDone()}
+function renderDone(){const L=gd.done.slice().sort((a,b)=>String(a.term).localeCompare(String(b.term))||a.name.localeCompare(b.name));
+ $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.term||'')}</td><td>${esc(x.name)}</td><td class="n">${esc(x.credit)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。可以把每學期的課表加進來，或直接貼上成績單。</p>'}
+$('#gdone').addEventListener('change',e=>{const id=e.target.dataset.ty;if(!id)return;const x=gd.done.find(x=>x.id===id);if(x){x.type=e.target.value;saveG();renderGrad()}});
+$('#gdone').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;gd.done=gd.done.filter(x=>x.id!==id);saveG();renderGrad()});
+function addDone(list){let n=0;list.forEach(x=>{if(gd.done.some(y=>norm(y.name)===norm(x.name)&&y.term===x.term))return;gd.done.push({id:nid()+Math.random().toString(36).slice(2,5),...x});n++});saveG();renderGrad();return n}
+$('#gfromtt').onclick=()=>{const seen=new Map();st.courses.forEach(c=>{const k=norm(c.name);const v=seen.get(k);const cr=credOf(c);if(!v)seen.set(k,{name:c.name,credit:cr,type:c.type||guessType(c.name),term:st.title.term||''});else v.credit=Math.max(v.credit,cr)});
+ const n=addDone([...seen.values()]);toast(n?`已把 ${n} 門課加入已修`:'這些課已經都在已修清單了')};
+$('#gmanbtn').onclick=()=>{$('#gman').hidden=!$('#gman').hidden;$('#gpaste').hidden=true;$('#gmterm').value=$('#gmterm').value||st.title.term||'';if(!$('#gman').hidden)$('#gmn').focus()};
+$('#gpastebtn').onclick=()=>{$('#gpaste').hidden=!$('#gpaste').hidden;$('#gman').hidden=true;if(!$('#gpaste').hidden)$('#gpt').focus()};
+$('#gmn').addEventListener('change',()=>{const t=guessType($('#gmn').value);if(t)$('#gmt').value=t});
+$('#gmadd').onclick=()=>{const name=$('#gmn').value.trim(),c=parseFloat($('#gmc').value);if(!name){$('#gmerr').textContent='請輸入課名';return}if(!(c>=0)){$('#gmerr').textContent='學分要是數字';return}
+ $('#gmerr').textContent='';addDone([{name,credit:c,type:$('#gmt').value,term:$('#gmterm').value.trim()}]);$('#gmn').value='';$('#gmn').focus()};
+const HEAD=/^(學年|學期|學年度|課號|課程名稱|科目名稱|課程|科目|學分|成績|必選修|修別|備註|總計|平均|實得學分|名次|排名)$/;
+function parseTranscript(text){const out=[];let term='';
+ text.split(/\r?\n/).forEach(line=>{const raw=line.trim();if(!raw)return;const tk=raw.split(/\t+|\s{2,}|\s+/).filter(Boolean);
+  const tm=/(\d{2,3})\s*學年度?\s*第?\s*([12一二上下])\s*學期/.exec(raw);if(tm){term=`${tm[1]}-${'1一上'.includes(tm[2])?1:2}`;if(tk.length<4)return}
+  let y=null,s=null;if(tk[0]&&/^\d{2,3}$/.test(tk[0])&&tk[1]&&/^[12]$/.test(tk[1])){y=tk[0];s=tk[1]}
+  const ni=tk.findIndex(t=>/[\u4e00-\u9fff]{2,}/.test(t)&&!HEAD.test(t)&&!/學年|學期/.test(t));if(ni<0)return;
+  let ci=-1;for(let i=ni+1;i<tk.length;i++){if(/^\d{1,2}(\.\d)?$/.test(tk[i])&&+tk[i]<=12){ci=i;break}}if(ci<0)return;
+  const name=tk[ni].replace(/^[○△☆●▲★]/,'');const sym=(tk.find(t=>/^[○△☆●▲★]$/.test(t))||(/^[○△☆●▲★]/.test(tk[ni])?tk[ni][0]:''));
+  const rest=tk.slice(ci+1).join(' ');let pass=true;
+  if(/停修|退選|不及格|未通過|\bW\b|\bF\b|\bX\b/.test(rest))pass=false;
+  const nums=tk.slice(ci+1).filter(t=>/^\d{1,3}(\.\d+)?$/.test(t)).map(Number).filter(v=>v<=100);if(nums.length&&!/通過|抵免/.test(rest)){const g=nums[nums.length-1];if(g<60&&g>12)pass=false;else if(nums.length&&g<60&&nums.length>1)pass=false}
+  const lt=/^([A-F][+-]?)$/.exec(tk[tk.length-1]||'');if(lt&&/^[EFX]/.test(lt[1]))pass=false;
+  out.push({name,credit:+tk[ci],type:sym||guessType(name),term:y?`${y}-${s}`:term,pass})});return out}
+let gparsed=[];
+$('#gparse').onclick=()=>{gparsed=parseTranscript($('#gpt').value);$('#gperr').textContent='';
+ if(!gparsed.length){$('#gperr').textContent='沒有讀到課程。請確認貼的是成績表格；也可以把幾行貼給開發者調整格式。';$('#gprev').innerHTML='';return}
+ $('#gprev').innerHTML=`<p class="note">讀到 ${gparsed.length} 門課，${gparsed.filter(x=>!x.pass).length} 門看起來沒通過（預設不勾）。請檢查後按加入。</p>
+  <table class="gtable"><thead><tr><th></th><th>學期</th><th>課名</th><th>學分</th><th>課別</th></tr></thead><tbody>${gparsed.map((x,i)=>`<tr><td><input type="checkbox" data-pi="${i}"${x.pass?' checked':''} aria-label="加入 ${esc(x.name)}"></td><td>${esc(x.term)}</td><td>${esc(x.name)}</td><td class="n">${x.credit}</td><td><select data-pt="${i}" aria-label="課別">${typeOpts(x.type)}</select></td></tr>`).join('')}</tbody></table>
+  <div class="mbtns" style="justify-content:flex-start"><button type="button" class="btn pri" id="gpadd">加入勾選的課</button></div>`;
+ $('#gpadd').onclick=()=>{const L=[...$('#gprev').querySelectorAll('[data-pi]:checked')].map(n=>{const i=+n.dataset.pi,x=gparsed[i];return {name:x.name,credit:x.credit,type:$('#gprev').querySelector(`[data-pt="${i}"]`).value,term:x.term}});
+  const n=addDone(L);$('#gprev').innerHTML='';$('#gpt').value='';$('#gpaste').hidden=true;toast(`已加入 ${n} 門已修課程`)}};
+$('#gclose').onclick=()=>gbg.hidden=true;
+$('#importBtn').onclick=()=>{if(!busy)openImport()};$('#gradBtn').onclick=()=>{if(!busy)openGrad()};
+[ibg,gbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){ibg.hidden=true;gbg.hidden=true}});
+$('#fty').innerHTML=typeOpts('');
 renderCards();renderBin();
 if(!firstRun)$('#saved').textContent=`✓ 課表已存在這個瀏覽器，關掉再開也會在`;
 if(firstRun)openWelcome();
