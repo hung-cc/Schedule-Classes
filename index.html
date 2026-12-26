@@ -98,6 +98,10 @@ button{font:inherit;color:inherit}
 .gcrow .lack{color:var(--warn);font-size:13px;white-space:nowrap}.gcrow .done{color:#6fd18f;font-size:13px;white-space:nowrap}
 .gtip{position:fixed;z-index:70;max-width:360px;background:#171a20;border:1px solid #363c47;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none}
 .gtip[hidden]{display:none}
+.catm{max-height:86vh}.catm h4{margin:10px 0 2px;font-size:14px;font-weight:500;color:var(--acc)}.catm .cs{margin:0;font-size:15px;color:var(--warn)}
+.clist{list-style:none;margin:0;padding:0;display:grid}.clist li{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;border-bottom:1px solid #1e2229;font-size:14px}
+.clist li.ok{color:#8fe0aa;opacity:.75}.clist small{color:var(--mut);margin-left:4px}.clist .cr{color:var(--mut);font-variant-numeric:tabular-nums}
+.gcrow{cursor:pointer}
 .gh4{margin:10px 0 0;font-size:13px;font-weight:500;color:var(--mut)}
 .cmap{pointer-events:auto;display:grid;gap:4px;max-width:320px}.cmap .ch{color:var(--mut);margin-top:4px}
 .cmap button{all:unset;cursor:pointer;padding:5px 8px;border-radius:5px;color:var(--ink);font-size:13px}.cmap button:hover,.cmap button:focus-visible{background:#262b34}
@@ -518,6 +522,14 @@ button.chip{background:none;font:inherit;font-size:13px;cursor:pointer}button.ch
     <div class="mbtns"><button type="button" class="btn" id="gsclose">關閉</button><button type="button" class="btn pri" id="gimpBtn">匯入（取代目前紀錄）</button></div>
   </div>
 </div>
+<div class="mbg" id="cbg" hidden>
+  <div class="modal wide catm" role="dialog" aria-labelledby="ctitle">
+    <h2 id="ctitle"></h2>
+    <label class="chk" id="cshowrow"><input type="checkbox" id="cshow">也顯示已修的課</label>
+    <div id="cbody"></div>
+    <div class="mbtns"><button type="button" class="btn pri" id="cclose">關閉</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -710,13 +722,13 @@ window.addEventListener('pointercancel',e=>{if(!mode||e.pointerId!==g.id)return;
 document.addEventListener('touchmove',e=>{if(mode==='sel'||mode==='drag'||mode==='arm-card')e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('.day,.tray'))return;e.preventDefault();
  const card=e.target.closest('.card');if(card&&lastPT==='mouse'&&!busy&&!anyOpen()){const c=st.courses.find(c=>c.id===card.dataset.id);if(c)openModal('edit',c)}});
-document.addEventListener('keydown',e=>{if(anyOpen()){if(e.key==='Escape'&&wbg.hidden){closeModal();tbg.hidden=true;sbg.hidden=true;$('#gsbg').hidden=true}return}
+document.addEventListener('keydown',e=>{if(anyOpen()){if(e.key==='Escape'&&wbg.hidden){closeModal();tbg.hidden=true;sbg.hidden=true;$('#gsbg').hidden=true;$('#cbg').hidden=true}return}
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo()}});
 $('#undoBtn').onclick=doUndo;
 $('#resetBtn').onclick=()=>{if(busy)return;if(!st.courses.length){toast('課表已經是空的');return}undo.push({t:'reset',before:clone(st),msg:'已復原：清空'});st=fresh();save();renderCards();renderBin();toast('已清空課表，可按復原取消')};
 
 const tbg=$('#tbg'),sbg=$('#sbg'),wbg=$('#wbg');
-function anyOpen(){return !$('#gsbg').hidden||!mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden||!$('#ibg').hidden||!$('#gbg').hidden}
+function anyOpen(){return !$('#cbg').hidden||!$('#gsbg').hidden||!mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden||!$('#ibg').hidden||!$('#gbg').hidden}
 [tbg,sbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
 
 const FL=[fn,ft,fr];
@@ -993,16 +1005,41 @@ function tipHTML(k){if(!gcatInfo)return '';const {s,CT,sum,cr}=gcatInfo;const r1
  let todo=[];if(/[○△●▲]/.test(k))reqGroups().forEach(g=>{if(g.type===k&&g.got.length<g.need)todo.push(g.name+(g.need>1?` ${g.got.length}/${g.need}`:''))});
  if(k==='△'){const G=geStatus();if(G)G.rows.forEach(r=>{if(r.got<r.need)todo.push(`博雅-${r.label} 差 ${Math.round((r.need-r.got)*10)/10} 學分`)})}
  const req=k==='free'?parseFloat(cr['跨域及自由選修學分'])||0:parseFloat(cr[TKEY[k]])||0,got=k==='free'?null:Math.min(sum[k]||0,req);
- return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">還沒修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">還沒修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
+ return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">未修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">未修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
 const gtip=$('#gtip');let tipOn=null;
 function showTip(row){const h=tipHTML(row.dataset.k);if(!h){gtip.hidden=true;return}gtip.innerHTML=h;gtip.hidden=false;document.querySelectorAll('.gcrow.on').forEach(r=>r.classList.remove('on'));row.classList.add('on');tipOn=row;
  const R=row.getBoundingClientRect(),w=gtip.offsetWidth,h2=gtip.offsetHeight;if(R.right+w+12<innerWidth){gtip.style.left=R.right+10+'px';gtip.style.top=Math.max(8,Math.min(R.top,innerHeight-h2-8))+'px'}else{let top=R.bottom+6;if(top+h2>innerHeight-8)top=R.top-h2-6;gtip.style.left=Math.max(8,Math.min(R.left,innerWidth-w-8))+'px';gtip.style.top=Math.max(8,top)+'px'}}
 function hideTip(){gtip.hidden=true;if(tipOn)tipOn.classList.remove('on');tipOn=null}
-$('#gsum').addEventListener('mouseover',e=>{const r=e.target.closest('.gcrow');if(r&&r!==tipOn)showTip(r)});
-$('#gsum').addEventListener('mouseleave',hideTip);
-$('#gsum').addEventListener('click',e=>{const r=e.target.closest('.gcrow');if(!r)return;if(r===tipOn&&matchMedia('(hover:none)').matches)hideTip();else showTip(r)});
-$('#gsum').addEventListener('focusin',e=>{const r=e.target.closest('.gcrow');if(r)showTip(r)});$('#gsum').addEventListener('focusout',hideTip);
-addEventListener('scroll',()=>{if(tipOn)hideTip()},{passive:true});
+const CATN={'▲':'校訂專業必修','●':'部訂專業必修','★':'專業選修','△':'校訂共同必修','○':'部訂共同必修','☆':'共同選修','free':'跨域及自由選修'};
+const SEMN=(y,m)=>`${'一二三四五六'[+y-1]||y}年級${m==='1'?'上':m==='2'?'下':''}學期`;
+function openCat(k){if(!gcatInfo)return;const {s,CT,sum,cr}=gcatInfo;const r1=v=>Math.round(v*10)/10;let html='',showDone=$('#cshow')?.checked;
+ const req=k==='free'?parseFloat(cr['跨域及自由選修學分'])||0:parseFloat(cr[TKEY[k]])||0;
+ const got=k==='free'?null:Math.min(sum[k]||0,req);
+ if(k!=='free'){const RG=reqGroups(),gi=new Map(RG.map(g=>[g.key,{g,u:0}]));const GE=geStatus();const geLeft=new Map();if(GE)GE.rows.forEach(r=>geLeft.set(r.label,Math.min(r.got,r.need)));
+  const pool=CT.ok;const usedE=new Set();const byS=new Map();
+  s.courses.filter(c=>c.type===k).forEach(c=>{let ok=false,name=c.name,how='';
+   const gv=/向度/.test(c.name)?null:gi.get(c.type+'|'+norm(c.name));
+   if(gv){ok=gv.u<gv.g.got.length;if(ok){const x=gv.g.got[gv.u];if(norm(x.name)!==norm(c.name))how=x.name}gv.u++}
+   else if(/向度/.test(c.name)){const m=/學院指定向度[-－](.+)$/.exec(c.name);const lab=m?m[1]:'學生自選';name='博雅-'+lab;const left=geLeft.get(lab)||0;const cc=+c.credit||0;ok=left>=cc&&cc>0;if(ok)geLeft.set(lab,left-cc)}
+   else{const x=pool.find(x=>!usedE.has(x.id)&&(norm(x.name)===norm(c.name)||baseName(x.name)===baseName(c.name)));if(x){ok=true;usedE.add(x.id);if(norm(x.name)!==norm(c.name))how=x.name}}
+   const key=c.year+'-'+c.sem;if(!byS.has(key))byS.set(key,[]);byS.get(key).push({name,credit:c.credit,ok,how})});
+  const todoN=[...byS.values()].flat().filter(x=>!x.ok).length;
+  html+=`<p class="cs">${r1(got)} / ${req} 學分${got<req?` · 還差 ${r1(req-got)} 學分`:' · 已修滿'}${/[○△●▲]/.test(k)?` · 未修 ${todoN} 門`:''}</p>`;
+  html+=[...byS.entries()].map(([key,L])=>{const [y,m]=key.split('-');const V=showDone?L:L.filter(x=>!x.ok);if(!V.length)return '';
+   return `<h4>${SEMN(y,m)}</h4><ul class="clist">${V.map(x=>`<li class="${x.ok?'ok':''}"><span>${x.ok?'✓ ':''}${esc(x.name)}${x.how?`<small>（以 ${esc(x.how)} 認列）</small>`:''}</span><span class="cr">${esc(x.credit)}</span></li>`).join('')}</ul>`}).join('')||'<p class="note">這一類的課都修完了。</p>';
+  const extra=CT.ok.filter(x=>x.type===k&&!usedE.has(x.id)&&!RG.some(g=>g.got.includes(x))&&!(GE&&GE.recs.some(r=>r.x===x)));
+  if(extra.length)html+=`<h4>其他已修（不在課程標準清單內）</h4><ul class="clist">${extra.map(x=>`<li class="ok"><span>✓ ${esc(x.name)}${x.term?`<small>（${esc(x.term)}）</small>`:''}</span><span class="cr">${esc(x.credit)}</span></li>`).join('')}</ul>`}
+ else{const L=CT.ok.filter(x=>!x.type||!TKEY[x.type]||!(parseFloat(cr[TKEY[x.type]])||0));
+  const over=TYPES.filter(([y])=>y&&TKEY[y]&&(parseFloat(cr[TKEY[y]])||0)).map(([y,n])=>[n,(sum[y]||0)-(parseFloat(cr[TKEY[y]])||0)]).filter(v=>v[1]>0);
+  const tot=L.reduce((n,x)=>n+(+x.credit||0),0)+over.reduce((n,v)=>n+v[1],0);
+  html+=`<p class="cs">${r1(Math.min(tot,req))} / ${req} 學分${tot<req?` · 還差 ${r1(req-tot)} 學分`:' · 已修滿'}</p><p class="note">跨系選修、超修的學分會算在這裡。</p>`;
+  html+=(L.length?`<ul class="clist">${L.map(x=>`<li class="ok"><span>✓ ${esc(x.name)}${x.term?`<small>（${esc(x.term)}）</small>`:''}</span><span class="cr">${esc(x.credit)}</span></li>`).join('')}</ul>`:'')+
+   (over.length?`<ul class="clist">${over.map(([n,v])=>`<li class="ok"><span>✓ ${esc(n)}超出的學分</span><span class="cr">${r1(v)}</span></li>`).join('')}</ul>`:'')}
+ $('#cbody').innerHTML=html;$('#ctitle').textContent=CATN[k]||k;$('#cbg').dataset.k=k;$('#cshowrow').hidden=k==='free';$('#cbg').hidden=false}
+$('#gsum').addEventListener('click',e=>{const r=e.target.closest('.gcrow');if(r)openCat(r.dataset.k)});
+$('#gsum').addEventListener('keydown',e=>{const r=e.target.closest('.gcrow');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCat(r.dataset.k)}});
+$('#cshow').addEventListener('change',()=>openCat($('#cbg').dataset.k));
+$('#cclose').onclick=()=>$('#cbg').hidden=true;$('#cbg').addEventListener('pointerdown',e=>{if(e.target===$('#cbg'))$('#cbg').hidden=true});
 function renderDone(){const CT=counted();$('#gcnt').textContent=gd.done.length?`（${gd.done.length} 門）`:'';const terms=[...new Set(gd.done.map(x=>x.term||''))].sort();
  if(!terms.includes(gtermSel)&&gtermSel!=='*')gtermSel=terms[terms.length-1]||'*';
  const sumT=t=>{const L=CT.ok.filter(x=>t==='*'||(x.term||'')===t);return [gd.done.filter(x=>t==='*'||(x.term||'')===t).length,Math.round(L.reduce((n,x)=>n+(+x.credit||0),0)*10)/10]};
