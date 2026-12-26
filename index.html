@@ -97,7 +97,11 @@ button{font:inherit;color:inherit}
 .gcrow:hover,.gcrow.on{background:rgba(255,255,255,.04)}
 .gcrow .lack{color:var(--warn);font-size:13px;white-space:nowrap}.gcrow .done{color:#6fd18f;font-size:13px;white-space:nowrap}
 .gtip{position:fixed;z-index:70;max-width:360px;background:#171a20;border:1px solid #363c47;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none}
-.gtip[hidden]{display:none}.gtip b{display:block;font-size:13px;font-weight:500;margin-top:4px;color:#8fe0aa}.gtip b.no{color:var(--warn)}.gtip span{color:#c9cdd5}
+.gtip[hidden]{display:none}
+.cmap{pointer-events:auto;display:grid;gap:4px;max-width:320px}.cmap .ch{color:var(--mut);margin-top:4px}
+.cmap button{all:unset;cursor:pointer;padding:5px 8px;border-radius:5px;color:var(--ink);font-size:13px}.cmap button:hover,.cmap button:focus-visible{background:#262b34}
+.cmap button.clr{color:var(--mut);font-size:12px}
+button.chip{background:none;font:inherit;font-size:13px;cursor:pointer}button.chip sup{color:var(--acc);margin-left:1px}.gtip b{display:block;font-size:13px;font-weight:500;margin-top:4px;color:#8fe0aa}.gtip b.no{color:var(--warn)}.gtip span{color:#c9cdd5}
 
 .gsetrow.one{grid-template-columns:minmax(0,280px)}
 .warn2{margin:0;color:var(--warn);font-size:13px}.warn2:empty{display:none}
@@ -941,18 +945,36 @@ function renderGrad(){const s=stdNow();if(!s){$('#gsum').innerHTML='<p class="no
  const ring=(v,q,sz,sw,inner)=>{const r=(sz-sw)/2,c=2*Math.PI*r,p=q?Math.min(1,v/q):1,ok=q&&v>=q;return `<div class="ring" style="width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="#1f232b" stroke-width="${sw}"/>${p>0?`<circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${ok?'#6fd18f':'#9cb8ff'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}"/>`:''}</svg><div class="rt">${inner}</div></div>`};
  $('#gsum').innerHTML=`<div class="gtotal">${ring(total,need,190,14,`<b>${r1(total)}</b><span>/ ${need} 學分</span>`)}<span>最低畢業學分</span><span class="${total>=need?'done':'lack'}">${total>=need?'總學分已達標':'還差 '+r1(need-total)+' 學分'}</span></div>`+
   rows.map(([n,u,q,k])=>`<div class="gcrow" data-k="${k}" tabindex="0">${ring(u,q,56,6,`<b>${q?Math.round(Math.min(1,u/q)*100)+'%':r1(u)}</b>`)}<div><span class="nm">${n}</span><span class="${q&&u>=q?'done':'lack'}">${r1(u)} / ${q||'—'}${q&&u<q?' · 差 '+r1(q-u):''}</span></div></div>`).join('');
- const groups=new Map();s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=groups.get(k)||{name:c.name,type:c.type,need:0};g.need++;groups.set(k,g)});
- const used=new Map();
- $('#greq').innerHTML=[...groups.values()].map(g=>{const n=norm(g.name);const have=CT.ok.filter(x=>norm(x.name)===n&&(!x.type||x.type===g.type)).length;const u=used.get(n)||0;
-  const ok=Math.min(g.need,Math.max(0,have));return `<span class="chip${ok>=g.need?' ok':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}</span>`}).join('');
+ const RG=reqGroups();
+ $('#greq').innerHTML=RG.map((g,i)=>{const ok=g.got.length;const alias=g.got.filter(x=>norm(x.name)!==norm(g.name)).map(x=>x.name);
+  return `<button type="button" class="chip${ok>=g.need?' ok':''}" data-gi="${i}" title="${alias.length?'以「'+esc(alias.join('、'))+'」認列':''}">${ok>=g.need?'✓ ':''}${esc(g.name)}${g.need>1?` ${ok}/${g.need}`:''}${alias.length?'<sup>*</sup>':''}</button>`}).join('');
  renderDone()}
 let gtermSel='',gcatInfo=null;
+const baseName=n=>norm(n).replace(/[-－–—].*$/,'').replace(/[(（][^()（）]*[)）]$/,'');
+function reqGroups(){const s=stdNow();if(!s)return [];const m=new Map();
+ s.courses.forEach(c=>{if(!/[○△●▲]/.test(c.type)||/向度/.test(c.name))return;const k=c.type+'|'+norm(c.name);const g=m.get(k)||{key:k,name:c.name,type:c.type,need:0,got:[]};g.need++;m.set(k,g)});
+ const G=[...m.values()],pool=counted().ok,used=new Set(),map=gd.map||{};
+ const take=(g,f)=>{for(const x of pool){if(g.got.length>=g.need)return;if(!used.has(x.id)&&f(x)){g.got.push(x);used.add(x.id)}}};
+ G.forEach(g=>{const ids=map[g.key]||[];if(ids.length)take(g,x=>ids.includes(x.id))});
+ G.forEach(g=>take(g,x=>norm(x.name)===norm(g.name)&&(!x.type||x.type===g.type)));
+ G.forEach(g=>{const b=baseName(g.name);if(b.length>=2)take(g,x=>baseName(x.name)===b&&(!x.type||x.type===g.type))});
+ G.unused=pool.filter(x=>!used.has(x.id));return G}
+const cmap=document.createElement('div');cmap.className='gtip cmap';cmap.hidden=true;document.body.append(cmap);
+$('#greq').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b)return;const G=reqGroups(),g=G[+b.dataset.gi];if(!g)return;
+ const mine=(gd.map||{})[g.key]||[];const cand=G.unused.filter(x=>!x.type||x.type===g.type||true);
+ cmap.innerHTML=`<b>${esc(g.name)}</b><span>${g.got.length}/${g.need}${g.got.length?'：'+esc(g.got.map(x=>x.name+(x.term?'（'+x.term+'）':'')).join('、')):''}</span>`+
+  (g.got.length<g.need?(cand.length?`<span class="ch">用哪一門課抵？</span>${cand.slice(0,30).map(x=>`<button type="button" data-use="${esc(x.id)}">${esc(x.name)}${x.term?'（'+esc(x.term)+'）':''}</button>`).join('')}`:'<span class="ch">沒有可以對應的修課紀錄</span>'):'')+
+  (mine.length?`<button type="button" data-clear="1" class="clr">取消手動對應</button>`:'')+`<button type="button" data-close="1" class="clr">關閉</button>`;
+ cmap.hidden=false;const R2=b.getBoundingClientRect();cmap.style.left=Math.max(8,Math.min(R2.left,innerWidth-cmap.offsetWidth-8))+'px';let t=R2.bottom+6;if(t+cmap.offsetHeight>innerHeight-8)t=Math.max(8,R2.top-cmap.offsetHeight-6);cmap.style.top=t+'px';
+ cmap.onclick=ev=>{const u=ev.target.closest('[data-use]'),c=ev.target.closest('[data-clear]'),cl=ev.target.closest('[data-close]');
+  if(u){gd.map=gd.map||{};gd.map[g.key]=[...mine,u.dataset.use];saveG();cmap.hidden=true;renderGrad();toast(`已用「${(gd.done.find(x=>x.id===u.dataset.use)||{}).name}」抵「${g.name}」`)}
+  else if(c){delete gd.map[g.key];saveG();cmap.hidden=true;renderGrad()}else if(cl)cmap.hidden=true}});
+document.addEventListener('pointerdown',e=>{if(!cmap.hidden&&!e.target.closest('.cmap')&&!e.target.closest('[data-gi]'))cmap.hidden=true},true);
 function tipHTML(k){if(!gcatInfo)return '';const {s,CT,sum,cr}=gcatInfo;const r1=v=>Math.round(v*10)/10;
  const mine=k==='free'?CT.ok.filter(x=>!x.type||!TKEY[x.type]||!(parseFloat(cr[TKEY[x.type]])||0)):CT.ok.filter(x=>x.type===k);
  const done=mine.map(x=>`${x.name}（${x.credit}）`);let extra='';
  if(k==='free'){const over=TYPES.filter(([y])=>y&&TKEY[y]&&(parseFloat(cr[TKEY[y]])||0)).map(([y,n])=>{const o=(sum[y]||0)-(parseFloat(cr[TKEY[y]])||0);return o>0?`${n}超出的 ${r1(o)} 學分`:''}).filter(Boolean);if(over.length)extra=`<span>另計入：${esc(over.join('、'))}</span>`}
- let todo=[];if(/[○△●▲]/.test(k)){const need=new Map();s.courses.forEach(c=>{if(c.type===k&&!/向度/.test(c.name)){const n=norm(c.name);const g=need.get(n)||{name:c.name,n:0};g.n++;need.set(n,g)}});
-  need.forEach((g,n)=>{const have=CT.ok.filter(x=>norm(x.name)===n).length;if(have<g.n)todo.push(g.name+(g.n>1?` ${have}/${g.n}`:''))})}
+ let todo=[];if(/[○△●▲]/.test(k))reqGroups().forEach(g=>{if(g.type===k&&g.got.length<g.need)todo.push(g.name+(g.need>1?` ${g.got.length}/${g.need}`:''))});
  const req=k==='free'?parseFloat(cr['跨域及自由選修學分'])||0:parseFloat(cr[TKEY[k]])||0,got=k==='free'?null:Math.min(sum[k]||0,req);
  return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">還沒修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">還沒修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
 const gtip=$('#gtip');let tipOn=null;
