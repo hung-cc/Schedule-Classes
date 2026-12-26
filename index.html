@@ -69,6 +69,7 @@ button{font:inherit;color:inherit}
 .saved.gsv{margin:0;padding:0}
 .gcode.big{font-size:26px;padding:6px 12px}
 .lcode summary{font-size:13px;color:var(--mut);cursor:pointer;padding:4px 0}.lcode textarea{margin-top:6px;width:100%}
+#gout,#gin{font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#111318;border:1px solid #343944;border-radius:9px;padding:8px 10px;width:100%;resize:vertical;overflow-wrap:anywhere}
 .gtop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.gtop .osp{flex:1}
 .gcode{font:700 20px/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--acc);padding:4px 8px;border:1px dashed #3a4150;cursor:pointer}
 .gin{width:12em;min-height:34px!important;font:14px ui-monospace,monospace!important}
@@ -108,7 +109,7 @@ button{font:inherit;color:inherit}
   </div>
   <div class="acts">
     <button class="btn" id="importBtn"><i class="ti ti-school" aria-hidden="true"></i>匯入班級</button>
-    <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享</button>
+    <button class="btn" id="shareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享／匯入</button>
     <button class="btn" id="saveBtn" title="儲存並下載備份檔"><i class="ti ti-device-floppy" aria-hidden="true"></i>儲存</button>
     <button class="btn" id="undoBtn" title="復原 (Ctrl+Z)"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>復原</button>
     <button class="btn" id="resetBtn" title="清空所有課程"><i class="ti ti-eraser" aria-hidden="true"></i>清空</button>
@@ -319,8 +320,8 @@ button{font:inherit;color:inherit}
 #frow.dim{opacity:.4;pointer-events:none}
 </style>
 <div class="mbg" id="sbg" hidden>
-  <div class="modal share" role="dialog" aria-label="分享課表">
-    <h2>分享課表</h2>
+  <div class="modal share" role="dialog" aria-label="分享或匯入課表">
+    <h2>分享或匯入課表</h2>
     <img class="shimg" id="shimg" alt="課表圖片">
     <p class="note">手機長按圖片、電腦按右鍵即可另存或分享這張圖。</p>
     <div class="brow">
@@ -395,9 +396,8 @@ button{font:inherit;color:inherit}
     <div class="gsetrow"><label>學制<select id="gdiv"></select></label><label>入學年度<select id="gyr"></select></label><label>系所<select id="gdep"></select></label></div>
     <span class="err" id="gerr"></span>
     <div class="gtop"><p class="saved gsv" id="gsaved">✓ 已自動儲存</p><span class="osp"></span>
-      <button type="button" class="tlink" id="gshareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享碼</button>
-      <input id="gin" class="gin" placeholder="貼上分享碼" autocomplete="off" aria-label="貼上分享碼">
-      <button type="button" class="tlink" id="gimpBtn">匯入</button><button type="button" class="tlink" id="gundoImp" hidden>復原匯入</button></div>
+      <button type="button" class="tlink" id="gundoImp" hidden>復原匯入</button>
+      <button type="button" class="btn" id="gshareBtn"><i class="ti ti-share" aria-hidden="true"></i>分享／匯入</button></div>
     <div id="gsum"></div>
     <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div></div>
     <details class="gdet"><summary><h3>勾選每學期修過的課</h3><span class="chev" aria-hidden="true"></span></summary>
@@ -489,6 +489,18 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 <footer class="foot">大家排課表 · 試算與課程資料僅供參考，以學校公告為準 · <button type="button" id="privacyLink">Cookie 與隱私說明</button></footer>
+<div class="mbg" id="gsbg" hidden>
+  <div class="modal" role="dialog" aria-label="分享或匯入修課紀錄">
+    <h2>分享或匯入修課紀錄</h2>
+    <h3>我的分享碼</h3>
+    <textarea id="gout" readonly rows="4"></textarea>
+    <div class="brow"><button type="button" class="btn" id="gcopy"><i class="ti ti-copy" aria-hidden="true"></i>複製分享碼</button></div>
+    <h3>匯入分享碼</h3>
+    <textarea id="gin" rows="3" placeholder="貼上另一台裝置的分享碼"></textarea>
+    <span class="err" id="gierr"></span>
+    <div class="mbtns"><button type="button" class="btn" id="gsclose">關閉</button><button type="button" class="btn pri" id="gimpBtn">匯入（取代目前紀錄）</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -681,13 +693,13 @@ window.addEventListener('pointercancel',e=>{if(!mode||e.pointerId!==g.id)return;
 document.addEventListener('touchmove',e=>{if(mode==='sel'||mode==='drag'||mode==='arm-card')e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('.day,.tray'))return;e.preventDefault();
  const card=e.target.closest('.card');if(card&&lastPT==='mouse'&&!busy&&!anyOpen()){const c=st.courses.find(c=>c.id===card.dataset.id);if(c)openModal('edit',c)}});
-document.addEventListener('keydown',e=>{if(anyOpen()){if(e.key==='Escape'&&wbg.hidden){closeModal();tbg.hidden=true;sbg.hidden=true}return}
+document.addEventListener('keydown',e=>{if(anyOpen()){if(e.key==='Escape'&&wbg.hidden){closeModal();tbg.hidden=true;sbg.hidden=true;$('#gsbg').hidden=true}return}
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo()}});
 $('#undoBtn').onclick=doUndo;
 $('#resetBtn').onclick=()=>{if(busy)return;if(!st.courses.length){toast('課表已經是空的');return}undo.push({t:'reset',before:clone(st),msg:'已復原：清空'});st=fresh();save();renderCards();renderBin();toast('已清空課表，可按復原取消')};
 
 const tbg=$('#tbg'),sbg=$('#sbg'),wbg=$('#wbg');
-function anyOpen(){return !mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden||!$('#ibg').hidden||!$('#gbg').hidden}
+function anyOpen(){return !$('#gsbg').hidden||!mbg.hidden||!tbg.hidden||!sbg.hidden||!wbg.hidden||!$('#ibg').hidden||!$('#gbg').hidden}
 [tbg,sbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
 
 const FL=[fn,ft,fr];
@@ -767,7 +779,7 @@ async function unpackCode(v,prefix){const s2=String(v||'').replace(/\s+/g,'');if
 async function shareCode(){const long=encode();try{const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(long.slice(4)),c=>c.charCodeAt(0))));return (await packCode('T2',o))||long}catch(e){return long}}
 async function decodeAny(v){const s2=String(v||'').replace(/\s+/g,'');if(s2.startsWith('G2.'))throw new Error('kind');
  if(s2.startsWith('T2.')){const o=await unpackCode(s2,'T2');let b='';new TextEncoder().encode(JSON.stringify(o)).forEach(x=>b+=String.fromCharCode(x));return decode('TT1.'+btoa(b))}return decode(s2)}
-const codeErr=e=>e&&e.message==='kind'?'這是畢業學分的分享碼，請到「畢業學分」頁匯入':'分享碼不完整或格式不對，請確認整段都有貼上';
+const codeErr=e=>e&&e.message==='kind'?'這是修課紀錄的分享碼，請到「畢業學分」頁按「分享／匯入」':'分享碼不完整或格式不對，請確認整段都有貼上';
 $('#shareBtn').onclick=async()=>{if(busy)return;$('#incode').value='';$('#inerr').textContent='';sbg.hidden=false;$('#shcode').value='產生中…';$('#shcode').value=await shareCode();
  const im=$('#shimg');im.removeAttribute('src');try{im.src=await snap()}catch(e){}};
 $('#sclose').onclick=()=>sbg.hidden=true;
@@ -951,12 +963,16 @@ function renderDone(){const CT=counted();$('#gcnt').textContent=gd.done.length?`
  $('#gdone').innerHTML=L.length?`<table class="gtable"><thead><tr><th>學期</th><th>課名</th><th>學分</th><th>分數</th><th>課別</th><th></th></tr></thead><tbody>${L.map(x=>{const ex=CT.extra.has(x.id);return `<tr class="${isPass(x)&&!ex?'':'fail'}"><td>${esc(x.term||'')}</td><td>${esc(x.name)}${!isPass(x)?' <small>未通過</small>':ex?' <small class="dup">重複，不計</small>':''}</td><td class="n">${esc(x.credit)}</td><td class="n">${x.score==null||x.score===''?'—':esc(x.score)}</td><td><select data-ty="${esc(x.id)}" aria-label="課別">${typeOpts(x.type)}</select></td><td><button class="xbtn" data-del="${esc(x.id)}" aria-label="刪除 ${esc(x.name)}">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">還沒有已修課程。用上面「勾選每學期修過的課」最快。</p>'}
 let gPrev=null;
 const gPack=()=>({div:gd.div,yr:gd.yr,dep:gd.dep,done:gd.done.map(x=>[x.name,x.credit,x.type||'',x.term||'',x.score==null?null:x.score])});
-$('#gshareBtn').onclick=async()=>{if(!gd.done.length){toast('還沒有修課紀錄可以分享');return}const c=await packCode('G2',gPack());if(!c){toast('這個瀏覽器不支援產生分享碼');return}copyText(c,'畢業學分分享碼已複製，貼到另一台裝置的「貼上分享碼」')};
-$('#gimpBtn').onclick=async()=>{const v=$('#gin').value.trim();if(!v){toast('請先貼上分享碼');return}
- if(/^T(T1|2)\./.test(v.replace(/\s+/g,''))){toast('這是課表的分享碼，請到「課表」頁按「分享」匯入');return}
- let d;try{d=await unpackCode(v,'G2');if(!d)throw 0}catch(e){toast('分享碼不完整或格式不對');return}
+const gsbg=$('#gsbg');
+$('#gshareBtn').onclick=async()=>{$('#gierr').textContent='';$('#gin').value='';gsbg.hidden=false;$('#gout').value=gd.done.length?'產生中…':'還沒有修課紀錄可以分享';if(gd.done.length){const c=await packCode('G2',gPack());$('#gout').value=c||'這個瀏覽器不支援產生分享碼'}};
+$('#gcopy').onclick=()=>{const v=$('#gout').value;if(v.startsWith('G2.'))copyText(v,'分享碼已複製',$('#gout'))};
+$('#gsclose').onclick=()=>gsbg.hidden=true;gsbg.addEventListener('pointerdown',e=>{if(e.target===gsbg)gsbg.hidden=true});
+$('#gin').addEventListener('input',()=>$('#gierr').textContent='');
+$('#gimpBtn').onclick=async()=>{const v=$('#gin').value.trim();const er=t=>$('#gierr').textContent=t;if(!v){er('請先貼上分享碼');return}
+ if(/^T(T1|2)\./.test(v.replace(/\s+/g,''))){er('這是課表的分享碼，請到「課表」頁按「分享／匯入」');return}
+ let d;try{d=await unpackCode(v,'G2');if(!d)throw 0}catch(e){er('分享碼不完整或格式不對，請確認整段都有貼上');return}
  gPrev=clone(gd);gd={...gd,div:String(d.div||gd.div),yr:String(d.yr||gd.yr),dep:String(d.dep||gd.dep),done:(d.done||[]).filter(a=>Array.isArray(a)&&typeof a[0]==='string').map((a,i)=>({id:nid()+i,name:a[0].slice(0,60),credit:+a[1]||0,type:/^[○△☆●▲★]?$/.test(a[2]||'')?a[2]||'':'',term:String(a[3]||'').slice(0,10),score:a[4]==null?null:+a[4]}))};
- saveG();await reloadGrad();$('#gin').value='';$('#gundoImp').hidden=false;toast(`已匯入 ${gd.done.length} 筆修課紀錄`)};
+ saveG();await reloadGrad();$('#gin').value='';gsbg.hidden=true;$('#gundoImp').hidden=false;toast(`已匯入 ${gd.done.length} 筆修課紀錄`)};
 async function reloadGrad(){if([...gyr.options].some(o=>o.value===gd.yr))gyr.value=gd.yr;try{await loadStd()}catch(e){}renderGrad();fillTermPicker()}
 $('#gundoImp').onclick=async()=>{if(!gPrev)return;gd=gPrev;gPrev=null;saveG();await reloadGrad();$('#gundoImp').hidden=true;toast('已復原')};
 $('#gin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#gimpBtn').click()}});
