@@ -991,7 +991,7 @@ function tipHTML(k){if(!gcatInfo)return '';const {s,CT,sum,cr}=gcatInfo;const r1
  const done=mine.map(x=>`${x.name}（${x.credit}）`);let extra='';
  if(k==='free'){const over=TYPES.filter(([y])=>y&&TKEY[y]&&(parseFloat(cr[TKEY[y]])||0)).map(([y,n])=>{const o=(sum[y]||0)-(parseFloat(cr[TKEY[y]])||0);return o>0?`${n}超出的 ${r1(o)} 學分`:''}).filter(Boolean);if(over.length)extra=`<span>另計入：${esc(over.join('、'))}</span>`}
  let todo=[];if(/[○△●▲]/.test(k))reqGroups().forEach(g=>{if(g.type===k&&g.got.length<g.need)todo.push(g.name+(g.need>1?` ${g.got.length}/${g.need}`:''))});
- if(k==='△'){const G=geStatus();if(G)G.rows.forEach(r=>{if(r.got<r.need)todo.push(`博雅${r.label} 差 ${Math.round((r.need-r.got)*10)/10} 學分`)})}
+ if(k==='△'){const G=geStatus();if(G)G.rows.forEach(r=>{if(r.got<r.need)todo.push(`博雅-${r.label} 差 ${Math.round((r.need-r.got)*10)/10} 學分`)})}
  const req=k==='free'?parseFloat(cr['跨域及自由選修學分'])||0:parseFloat(cr[TKEY[k]])||0,got=k==='free'?null:Math.min(sum[k]||0,req);
  return `<b>已修</b><span>${done.length?esc(done.join('、')):'還沒有'}</span>${extra}`+(todo.length?`<b class="no">還沒修</b><span>${esc(todo.join('、'))}</span>`:(got!=null&&got<req?`<b class="no">還沒修</b><span>還差 ${r1(req-got)} 學分</span>`:''))}
 const gtip=$('#gtip');let tipOn=null;
