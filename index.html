@@ -66,6 +66,7 @@ button{font:inherit;color:inherit}
 .gtable input.ck,.gtable input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
 .gtable input.pin{min-height:34px;font-size:14px;padding:0 6px;width:100%}
 .gtable tr.fail td{opacity:.45}
+.saved.gsv{margin:0;padding:0}
 .gsetrow.one{grid-template-columns:minmax(0,280px)}
 .warn2{margin:0;color:var(--warn);font-size:13px}.warn2:empty{display:none}
 .gtable small.dup{color:var(--warn)}
@@ -101,7 +102,14 @@ button{font:inherit;color:inherit}
 .wrap{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px;align-items:flex-start}
 .board{flex:1;max-width:860px}
 .wrap.cmp{max-width:1700px}.wrap.cmp .board{max-width:none}.oboard{flex:1;min-width:0}.oboard[hidden]{display:none}
-.obar{display:flex;align-items:center;gap:10px;height:46px;margin-bottom:6px;font-size:14px;color:var(--mut)}
+.obar{display:flex;align-items:center;gap:10px;height:46px;margin-bottom:6px;font-size:14px;color:var(--mut);padding:0 10px;border-radius:8px}
+.wrap.cmp .obar{position:sticky;top:56px;z-index:6}
+.obar.mine{background:#12161f;border:1px solid rgba(156,184,255,.55)}
+.oboard .obar{background:#1c160e;border:1px solid rgba(240,179,106,.6)}
+.otag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.otag.me{background:var(--acc);color:#0d1420}.otag.ot{background:#f0b36a;color:#2a1a05}
+.wrap.cmp .oboard{border-left:2px dashed rgba(240,179,106,.45);padding-left:14px}
+.wrap.cmp .oboard .tt{background:rgba(240,179,106,.035);border-radius:8px}
 .obar b{font-size:17px;font-weight:700;color:var(--ink)}.obar .osp{flex:1}.obar[hidden]{display:none}
 .btn.sm{min-height:34px;padding:0 10px;font-size:14px}
 .tt.ott{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -136,7 +144,7 @@ button{font:inherit;color:inherit}
 </style>
 <main class="wrap">
   <section class="board">
-    <div class="obar mine" id="mybar" hidden><b>我的課表</b></div>
+    <div class="obar mine" id="mybar" hidden><span class="otag me">我的課表</span><b id="mybarCls"></b></div>
     <div class="tt" id="tt"></div>
     <div class="tray" id="tray"></div>
     <p class="src">課程資料來源：北科課程系統，經 <a href="https://github.com/gnehs/ntut-course-crawler-node">gnehs/ntut-course-crawler-node</a>（MIT）整理。</p>
@@ -366,6 +374,7 @@ button{font:inherit;color:inherit}
   <div class="modal gpanel">
     <div class="gsetrow"><label>學制<select id="gdiv"></select></label><label>入學年度<select id="gyr"></select></label><label>系所<select id="gdep"></select></label></div>
     <span class="err" id="gerr"></span>
+    <p class="saved gsv" id="gsaved">✓ 已修課程和設定會自動儲存在這個瀏覽器</p>
     <div id="gsum"></div>
     <div class="gsec"><h3>必修課完成情況</h3><div class="chips" id="greq"></div><p class="note" id="greqn"></p></div>
     <div class="gsec">
@@ -375,7 +384,7 @@ button{font:inherit;color:inherit}
       <span class="err" id="serr2"></span>
       <p class="note" id="sstat"></p>
       <div id="slist"></div>
-      <div class="mbtns left"><button type="button" class="btn pri" id="ssave">儲存這學期</button><button type="button" class="tlink" id="snext">下一學期 →</button><span class="note" id="ssaved"></span></div>
+      <div class="mbtns left"><button type="button" class="btn pri" id="ssave">儲存這學期</button><span class="note">勾選或填分數後會自動儲存</span><button type="button" class="tlink" id="snext">下一學期 →</button><span class="note" id="ssaved"></span></div>
     </div>
     <div class="gsec">
       <h3>從成績單匯入</h3>
@@ -409,6 +418,52 @@ button{font:inherit;color:inherit}
     <p class="note">試算僅供參考，實際畢業資格以教務處審核為準。博雅、向度等通識課依學校規定認列，這裡只算學分。</p>
   </div>
 </section>
+<style>
+.cbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:95;max-width:760px;margin:0 auto;background:#14171c;border:1px solid #333944;border-radius:10px;padding:14px 16px;display:grid;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.cbar[hidden]{display:none}
+.cbar p{margin:0;font-size:14px;line-height:1.6;color:#c9cdd5}
+.cbar .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pv h3{margin:8px 0 0;font-size:15px;font-weight:500}
+.pv p,.pv li{font-size:14px;line-height:1.65;color:#c9cdd5;margin:0}
+.pv ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.foot{max-width:1240px;margin:0 auto;padding:10px max(3vw,14px) 30px;font-size:12px;color:#5f6671}
+.foot button{background:none;border:0;color:#8c93a0;text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
+</style>
+<div class="cbar" id="cbar" hidden role="region" aria-label="Cookie 與本機儲存說明">
+  <p><b>Cookie 與本機儲存說明</b>　大家排課表不使用追蹤或廣告 Cookie。你的課表、已修課程和分數只會存在這台裝置的瀏覽器裡（本機儲存），不會上傳到任何伺服器，下次打開還在。你也可以選擇不儲存。</p>
+  <div class="row"><button type="button" class="btn pri" id="cyes">同意並自動儲存</button><button type="button" class="btn" id="cno">不同意（不儲存資料）</button><button type="button" class="tlink" id="cmore">詳細說明</button></div>
+</div>
+<div class="mbg" id="pbg" hidden>
+  <div class="modal wide pv" role="dialog" aria-label="Cookie 與隱私說明">
+    <h2>Cookie 與隱私說明</h2>
+    <h3>我們存了什麼</h3>
+    <ul>
+      <li>你的課表、碎紙收集箱、復原紀錄，以及畢業學分頁的已修課程、分數和系所設定。</li>
+      <li>這些資料用瀏覽器的「本機儲存」（localStorage）存在你這台裝置上，網站沒有資料庫，開發者看不到你的資料。</li>
+      <li>另外會記住你在這個說明的選擇（同意或不同意）。</li>
+    </ul>
+    <h3>不做的事</h3>
+    <ul>
+      <li>不使用追蹤 Cookie、廣告 Cookie，也沒有流量分析。</li>
+      <li>成績單照片的文字辨識在你的裝置上執行，照片不會上傳。</li>
+      <li>分享碼和課表圖片只有在你自己複製、傳出去時才會給別人。</li>
+    </ul>
+    <h3>會連到的第三方服務</h3>
+    <ul>
+      <li>網站主機：Vercel（也提供 GitHub Pages 版本）。</li>
+      <li>字型：Google Fonts；圖示與文字辨識引擎：jsDelivr。</li>
+      <li>課程與課程標準資料：GitHub Pages 上的 gnehs/ntut-course-crawler-node。</li>
+      <li>載入這些資源時，對方會依一般網路運作收到你的 IP 位址和瀏覽器資訊，請參考各服務的隱私政策。</li>
+    </ul>
+    <h3>如果不同意</h3>
+    <p>網站一樣可以用，但不會儲存任何課表或成績資料，關掉網頁就會消失，之前存過的資料也會一併刪除。需要保留時可以用「儲存」下載備份檔。</p>
+    <h3>怎麼刪除資料</h3>
+    <p>在課表頁按「清空」、在畢業學分頁刪除已修課程，或在瀏覽器設定中清除這個網站的資料。</p>
+    <p class="note" id="pstate"></p>
+    <div class="mbtns"><button type="button" class="btn" id="pno">改為不同意</button><button type="button" class="btn" id="pyes">改為同意</button><button type="button" class="btn pri" id="pclose">關閉</button></div>
+  </div>
+</div>
+<footer class="foot">大家排課表 · 試算與課程資料僅供參考，以學校公告為準 · <button type="button" id="privacyLink">Cookie 與隱私說明</button></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -435,7 +490,9 @@ if(!st){st={title:{...DTITLE},courses:[],bin:[]};firstRun=true}
 st.courses.forEach(c=>{if(c.cred===undefined){c.cred=c.cr===false?0:(timed(c)?hours(c):1);delete c.cr}});
 let saveOk=true;
 const stamp=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({v2:1,title:st.title,courses:st.courses,bin:st.bin,undo:undo.slice(-60)}));saveOk=true;const n=document.getElementById('saved');if(n)n.textContent=`✓ 已自動儲存在這個瀏覽器 · ${stamp()}`}catch(e){saveOk=false;const n=document.getElementById('saved');if(n)n.textContent='這個瀏覽器不能自動儲存，請按「儲存」下載備份檔'}};
+const CKEY='dajia-consent';let consent=null;try{consent=localStorage.getItem(CKEY)}catch(e){}
+const NOSTORE=()=>consent==='no';
+const save=()=>{if(NOSTORE()){const n=document.getElementById('saved');if(n)n.textContent='目前選擇不儲存資料，關掉網頁後會消失';return}try{localStorage.setItem(KEY,JSON.stringify({v2:1,title:st.title,courses:st.courses,bin:st.bin,undo:undo.slice(-60)}));saveOk=true;const n=document.getElementById('saved');if(n)n.textContent=`✓ 已自動儲存在這個瀏覽器 · ${stamp()}`}catch(e){saveOk=false;const n=document.getElementById('saved');if(n)n.textContent='這個瀏覽器不能自動儲存，請按「儲存」下載備份檔'}};
 const credOf=c=>typeof c.cred==='number'?c.cred:hours(c);
 const credits=()=>Math.round(st.courses.reduce((n,c)=>n+credOf(c),0)*10)/10;
 const termText=t=>{const m=/^(\d+)-(\d)$/.exec(t);return m?`${m[1]} 學年度第 ${m[2]} 學期`:t};
@@ -795,7 +852,7 @@ $('#iadd').onclick=()=>{const L=picked().filter(x=>!st.courses.some(c=>c.name===
 /* ---------- graduation ---------- */
 const GKEY='dajia-grad-v1';let gd={div:'四技',yr:'',dep:'',done:[]};
 try{const j=JSON.parse(localStorage.getItem(GKEY));if(j&&Array.isArray(j.done))gd={...gd,...j}}catch(e){}
-const saveG=()=>{try{localStorage.setItem(GKEY,JSON.stringify(gd))}catch(e){}};
+const saveG=()=>{const n=document.getElementById('gsaved');if(NOSTORE()){if(n)n.textContent='目前選擇不儲存資料，關掉網頁後會消失';return}try{localStorage.setItem(GKEY,JSON.stringify(gd));if(n)n.textContent=`✓ 已自動儲存在這個瀏覽器 · ${stamp()}`}catch(e){if(n)n.textContent='這個瀏覽器不能自動儲存，請到課表頁按「儲存」下載備份檔'}};
 const gbg=$('#gbg'),gdiv=$('#gdiv'),gyr=$('#gyr'),gdep=$('#gdep');let gstd=null;
 const stdNow=()=>gstd&&gstd[gd.div]&&gstd[gd.div][gd.dep];
 $('#gmt').innerHTML=typeOpts('★');
@@ -914,7 +971,8 @@ function renderOther(){
  const items=[];oth.courses.forEach((x,i)=>{const r=runsOf(x);const col0=(st.courses.find(c=>c.name===x.name.zh)||{}).color||PAL[i%PAL.length];
   if(!r.length)items.push({i,x,d:null,color:col0});else r.forEach(q=>items.push({i,x,d:q.d,s:q.s,e:q.e,color:col0}))});
  const ci=it=>{const x=it.x,c={name:x.name.zh,teacher:(x.teacher||[]).map(t=>t.name||t).join('、'),room:(x.classroom||[]).map(r=>r.name||r).join('、'),d:it.d,s:it.s,e:it.e,cred:parseFloat(x.credit)||0};return inner(c)};
- let html=`<div class="obar"><b>${esc(oth.cls)}</b><span>${esc(oth.term)} · 拖課程到左邊加入</span><span class="osp"></span><button class="btn sm" id="oswap"><i class="ti ti-switch-horizontal" aria-hidden="true"></i>換班</button><button class="xbtn" id="oclose" aria-label="關閉並排">✕</button></div>
+ $('#mybarCls').textContent=[st.title.cls,st.title.term].filter(Boolean).join(' · ');
+ let html=`<div class="obar"><span class="otag ot">別班</span><b>${esc(oth.cls)}</b><span>${esc(oth.term)} · 拖到左邊「我的課表」加入</span><span class="osp"></span><button class="btn sm" id="oswap"><i class="ti ti-switch-horizontal" aria-hidden="true"></i>換班</button><button class="xbtn" id="oclose" aria-label="關閉並排">✕</button></div>
  <div class="tt ott">${DAYS.map(d=>`<div class="dh">${d}</div>`).join('')}`;
  DAYS.forEach((d,di)=>{const list=items.filter(it=>it.d===di).sort((a,b)=>a.s-b.s||a.e-b.e);layout(list);
   html+=`<div class="oday" style="height:${TOTAL}px">${P.map((p,j)=>`<div class="ln${p[0]==='N'?' n':''}" style="top:${TOP[j]}px;height:${RH[j]}px"></div>`).join('')}${list.map(it=>`<div class="card ocard${have(it.x)?' have':''}" data-oi="${it.i}" style="top:${TOP[it.s]+2}px;height:${TOP[it.e]+RH[it.e]-TOP[it.s]-4}px;left:calc(${it._k/it._n*100}% + 2px);width:calc(${100/it._n}% - 4px);--c:${col(it.color)}">${ci(it)}</div>`).join('')}</div>`});
@@ -985,10 +1043,12 @@ async function loadTermCourses(){const id=scl.value;$('#slist').innerHTML='';$('
   return `<tr><td><input type="checkbox" class="ck" data-si="${i}"${on?' checked':''} aria-label="修過 ${esc(x.name.zh)}"></td><td class="tsym">${esc(x.courseType)}</td><td>${esc(x.name.zh)}</td><td class="n">${esc(x.credit)}</td><td><input class="score" type="number" min="0" max="100" inputmode="numeric" data-sc="${i}" value="${ex&&ex.score!=null?esc(ex.score):''}" placeholder="—" aria-label="${esc(x.name.zh)} 分數"></td></tr>`}).join('')}</tbody></table>`:'<p class="note">這個班這學期沒有課程資料。</p>'}
 sy.onchange=loadTermDepts;ss.onchange=loadTermDepts;sdp.onchange=fillTermClass;scl.onchange=loadTermCourses;
 $('#slist').addEventListener('input',e=>{const i=e.target.dataset.sc;if(i!=null&&e.target.value!==''){const ck=$('#slist').querySelector(`[data-si="${i}"]`);if(ck)ck.checked=true}});
-$('#ssave').onclick=()=>{if(!tCourses.length)return;const names=new Set(tCourses.map(x=>norm(x.name.zh)));const keep=gd.done.filter(x=>!(x.term===tTerm&&names.has(norm(x.name))));let n=0,ok=0;
+function saveTerm(quiet){if(!tCourses.length)return;const names=new Set(tCourses.map(x=>norm(x.name.zh)));const keep=gd.done.filter(x=>!(x.term===tTerm&&names.has(norm(x.name))));let n=0,ok=0;
  tCourses.forEach((x,i)=>{if(!$('#slist').querySelector(`[data-si="${i}"]`).checked)return;const v=$('#slist').querySelector(`[data-sc="${i}"]`).value.trim();const sc=v===''?null:Math.max(0,Math.min(100,+v));
   keep.push({id:nid()+Math.random().toString(36).slice(2,5),name:x.name.zh,credit:parseFloat(x.credit)||0,type:x.courseType||'',term:tTerm,score:sc,cls:scl.selectedOptions[0].textContent});n++;if(sc==null||sc>=60)ok++});
- gd.done=keep;saveG();gtermSel=tTerm;renderGrad();$('#ssaved').textContent=`已儲存 ${n} 門，通過 ${ok} 門`;toast(`${tTerm} 已儲存`)};
+ gd.done=keep;saveG();gtermSel=tTerm;renderGrad();$('#ssaved').textContent=`${tTerm} 已儲存 ${n} 門，通過 ${ok} 門 · ${stamp()}`;if(!quiet)toast(`${tTerm} 已儲存`)}
+$('#ssave').onclick=()=>saveTerm(false);let stT;
+$('#slist').addEventListener('change',()=>saveTerm(true));$('#slist').addEventListener('input',e=>{if(e.target.classList.contains('score')){clearTimeout(stT);stT=setTimeout(()=>saveTerm(true),600)}});
 $('#snext').onclick=()=>{if(ss.value==='1'){ss.value='2'}else{const o=[...sy.options].map(o=>o.value);const i=o.indexOf(sy.value);if(i<o.length-1){sy.value=o[i+1];ss.value='1'}else{toast('已經是最後一學期');return}}loadTermDepts()};
 
 /* ---------- OCR ---------- */
@@ -1028,6 +1088,17 @@ $('#gimg').addEventListener('change',async()=>{const f=$('#gimg').files&&$('#gim
   else{const grid=gridNums.length?gridNums:parseGrid(text);if(grid.length){out.textContent='用課號比對學校課程資料中…';showPreview(await resolveIds(grid,out),true);out.textContent='辨識完成，課名和學分已用課號對照學校資料，請檢查分數。'}
   else showPreview(parseTranscript(text).map(x=>{const n=fixName(x.name);return {...x,name:n,type:guessType(n)||x.type}}),true)}}
  catch(e){out.textContent='';$('#gperr').textContent='文字辨識失敗，請確認網路，或改用貼上文字'}});
+/* ---------- consent ---------- */
+const cbar=$('#cbar'),pbg=$('#pbg');
+function setConsent(v){consent=v;try{localStorage.setItem(CKEY,v)}catch(e){}
+ if(v==='no'){try{localStorage.removeItem(KEY);localStorage.removeItem(GKEY)}catch(e){}toast('不會儲存資料，關掉網頁後就會消失')}else{save();saveG();toast('之後的變更都會自動儲存')}
+ cbar.hidden=true;$('#pstate').textContent=v==='no'?'你目前選擇：不同意（不儲存）':'你目前選擇：同意（自動儲存）';save();saveG()}
+$('#cyes').onclick=()=>setConsent('yes');$('#cno').onclick=()=>setConsent('no');
+const openPriv=()=>{$('#pstate').textContent=consent==='no'?'你目前選擇：不同意（不儲存）':consent==='yes'?'你目前選擇：同意（自動儲存）':'你還沒有選擇';pbg.hidden=false};
+$('#cmore').onclick=openPriv;$('#privacyLink').onclick=openPriv;$('#pclose').onclick=()=>pbg.hidden=true;
+$('#pyes').onclick=()=>{setConsent('yes');pbg.hidden=true};$('#pno').onclick=()=>{setConsent('no');pbg.hidden=true};
+pbg.addEventListener('pointerdown',e=>{if(e.target===pbg)pbg.hidden=true});
+if(!consent)cbar.hidden=false;
 $('#fty').innerHTML=typeOpts('');
 if(location.hash==='#grad')setTimeout(()=>showPage('grad'),0);
 renderCards();renderBin();
