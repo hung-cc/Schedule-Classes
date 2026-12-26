@@ -73,6 +73,15 @@ button{font:inherit;color:inherit}
 <style>
 .wrap{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px;align-items:flex-start}
 .board{flex:1;max-width:860px}
+.wrap.cmp{max-width:1700px}.wrap.cmp .board{max-width:none}.oboard{flex:1;min-width:0}.oboard[hidden]{display:none}
+.obar{display:flex;align-items:center;gap:10px;height:46px;margin-bottom:6px;font-size:14px;color:var(--mut)}
+.obar b{font-size:17px;font-weight:700;color:var(--ink)}.obar .osp{flex:1}.obar[hidden]{display:none}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.tt.ott{grid-template-columns:repeat(5,minmax(0,1fr))}
+.oday{position:relative}.oday .ln{left:0}
+.ocard{cursor:grab;border-style:dashed}.ocard.have{opacity:.4;filter:saturate(.5)}
+.tt.dropok{outline:2px dashed var(--acc);outline-offset:6px;border-radius:8px}
+@media (max-width:760px){.oboard{margin-top:28px}}
 .card b{font-size:14px!important}
 .tt{display:grid;grid-template-columns:58px repeat(5,minmax(0,1fr));column-gap:4px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dh{text-align:center;font-size:17px;color:#c9cdd5;padding:4px 0 10px}
@@ -100,10 +109,12 @@ button{font:inherit;color:inherit}
 </style>
 <main class="wrap">
   <section class="board">
+    <div class="obar mine" id="mybar" hidden><b>我的課表</b></div>
     <div class="tt" id="tt"></div>
     <div class="tray" id="tray"></div>
     <p class="src">課程資料來源：北科課程系統，經 <a href="https://github.com/gnehs/ntut-course-crawler-node">gnehs/ntut-course-crawler-node</a>（MIT）整理。</p>
   </section>
+  <section class="oboard" id="oboard" hidden aria-label="別班課表"></section>
 
 <style>
 .machine{position:sticky;top:20px;width:200px;flex:none;display:flex;flex-direction:column;align-items:center;padding:10px 0}
@@ -318,6 +329,7 @@ button{font:inherit;color:inherit}
     <div class="mbtns">
       <button type="button" class="btn" id="iclose">關閉</button>
       <button type="button" class="btn" id="iadd"><i class="ti ti-plus" aria-hidden="true"></i>加入勾選的課</button>
+      <button type="button" class="btn" id="iside"><i class="ti ti-layout-columns" aria-hidden="true"></i>和我的課表並排</button>
       <button type="button" class="btn pri" id="ireplace">用這個班的課表取代</button>
     </div>
   </div>
@@ -402,7 +414,7 @@ tt.innerHTML='<div></div>'+DAYS.map(d=>`<div class="dh">${d}</div>`).join('')+
 const inner=c=>`<b>${esc(c.name)}</b>${c.teacher?`<span>${esc(c.teacher)}</span>`:''}${c.room?`<span>${esc(c.room)}</span>`:''}<span class="tm">${timed(c)?`${P[c.s][1]}–${P[c.e][2]}`:`未定時間 · ${credOf(c)} 學分`}</span>`;
 function layout(list){let cl=[],ends=[],mx=-1;const flush=()=>{cl.forEach(c=>c._n=ends.length)};
  for(const c of list){if(c.s>mx&&cl.length){flush();cl=[];ends=[]}let k=ends.findIndex(e=>e<c.s);if(k<0){k=ends.length;ends.push(c.e)}else ends[k]=c.e;c._k=k;cl.push(c);mx=Math.max(mx,c.e)}flush()}
-function renderCards(){
+function renderCards(){try{if(oth)setTimeout(renderOther,0)}catch(e){}
  document.querySelectorAll('.day').forEach(dc=>{dc.querySelectorAll('.card').forEach(n=>n.remove());
   const list=st.courses.filter(c=>c.d==dc.dataset.d).sort((a,b)=>a.s-b.s||a.e-b.e);layout(list);
   dc.insertAdjacentHTML('beforeend',list.map(c=>`<div class="card" data-id="${esc(c.id)}" style="top:${TOP[c.s]+2}px;height:${TOP[c.e]+RH[c.e]-TOP[c.s]-4}px;left:calc(${c._k/c._n*100}% + 2px);width:calc(${100/c._n}% - 4px);--c:${col(c.color)}">${inner(c)}</div>`).join(''))});
@@ -724,7 +736,9 @@ async function openImport(){ibg.hidden=false;$('#ierr').textContent='';
 async function fillSem(){const sems=(iy._m[iy.value]||[1,2]).map(String);setOpts(isem,sems.map(s=>[s,s==='1'?'上學期':s==='2'?'下學期':'第'+s+'學期']),curTerm().s);await fillDept()}
 async function fillDept(){istat('讀取班級清單…');try{iDept=await getJSON(`${iy.value}/${isem.value}/department.json`)}catch(e){$('#ierr').textContent='這個學期還沒有資料';iDept=[];idp.innerHTML='';icl.innerHTML='';$('#ilist').innerHTML='';istat('');return}
  const g=deptGuess(st.title.cls);const cur=iDept.find(d=>d.class.some(c=>c.name===st.title.cls))||iDept.find(d=>g&&d.name.startsWith(g));
- setOpts(idp,iDept.map((d,i)=>[i,d.name]),cur?iDept.indexOf(cur):null);fillClass()}
+ let zc;try{zc=new Intl.Collator('zh-TW-u-co-zhuyin')}catch(e){zc=new Intl.Collator('zh-TW')}
+ const order=iDept.map((d,i)=>[i,d.name]).sort((a,b)=>zc.compare(a[1],b[1]));
+ setOpts(idp,order,cur?iDept.indexOf(cur):null);fillClass()}
 function fillClass(){const d=iDept[+idp.value];if(!d){icl.innerHTML='';return}setOpts(icl,d.class.map(c=>[c.id,c.name]),(d.class.find(c=>c.name===st.title.cls)||{}).id);loadClass()}
 async function loadClass(){const id=icl.value;$('#ilist').innerHTML='';$('#ierr').textContent='';if(!id)return;
  istat('下載全校課程資料中（約 4 MB，第一次比較久）…');let all;try{all=await getJSON(`${iy.value}/${isem.value}/main.json`)}catch(e){$('#ierr').textContent='課程資料下載失敗，請再試一次';istat('');return}
@@ -811,6 +825,50 @@ $('#gclose').onclick=()=>gbg.hidden=true;
 $('#importBtn').onclick=()=>{if(!busy)openImport()};$('#gradBtn').onclick=()=>{if(!busy)openGrad()};
 [ibg,gbg].forEach(b=>b.addEventListener('pointerdown',e=>{if(e.target===b)b.hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){ibg.hidden=true;gbg.hidden=true}});
+/* ---------- side-by-side compare ---------- */
+let oth=null,odrag=null;const oboard=$('#oboard'),wrapEl=document.querySelector('.wrap');
+function renderOther(){
+ wrapEl.classList.toggle('cmp',!!oth);oboard.hidden=!oth;$('#mybar').hidden=!oth;if(!oth){oboard.innerHTML='';return}
+ const have=x=>st.courses.some(c=>norm(c.name)===norm(x.name.zh));
+ const items=[];oth.courses.forEach((x,i)=>{const r=runsOf(x);const col0=(st.courses.find(c=>c.name===x.name.zh)||{}).color||PAL[i%PAL.length];
+  if(!r.length)items.push({i,x,d:null,color:col0});else r.forEach(q=>items.push({i,x,d:q.d,s:q.s,e:q.e,color:col0}))});
+ const ci=it=>{const x=it.x,c={name:x.name.zh,teacher:(x.teacher||[]).map(t=>t.name||t).join('、'),room:(x.classroom||[]).map(r=>r.name||r).join('、'),d:it.d,s:it.s,e:it.e,cred:parseFloat(x.credit)||0};return inner(c)};
+ let html=`<div class="obar"><b>${esc(oth.cls)}</b><span>${esc(oth.term)} · 拖課程到左邊加入</span><span class="osp"></span><button class="btn sm" id="oswap"><i class="ti ti-switch-horizontal" aria-hidden="true"></i>換班</button><button class="xbtn" id="oclose" aria-label="關閉並排">✕</button></div>
+ <div class="tt ott">${DAYS.map(d=>`<div class="dh">${d}</div>`).join('')}`;
+ DAYS.forEach((d,di)=>{const list=items.filter(it=>it.d===di).sort((a,b)=>a.s-b.s||a.e-b.e);layout(list);
+  html+=`<div class="oday" style="height:${TOTAL}px">${P.map((p,j)=>`<div class="ln${p[0]==='N'?' n':''}" style="top:${TOP[j]}px;height:${RH[j]}px"></div>`).join('')}${list.map(it=>`<div class="card ocard${have(it.x)?' have':''}" data-oi="${it.i}" style="top:${TOP[it.s]+2}px;height:${TOP[it.e]+RH[it.e]-TOP[it.s]-4}px;left:calc(${it._k/it._n*100}% + 2px);width:calc(${100/it._n}% - 4px);--c:${col(it.color)}">${ci(it)}</div>`).join('')}</div>`});
+ const un=items.filter(it=>it.d==null);
+ html+=`</div>${un.length?`<div class="tray otray"><div class="trayh">未定時間</div>${un.map(it=>`<div class="card tcard ocard${have(it.x)?' have':''}" data-oi="${it.i}" style="--c:${col(it.color)}">${ci(it)}</div>`).join('')}</div>`:''}`;
+ oboard.innerHTML=html;
+ $('#oclose').onclick=()=>{oth=null;renderOther()};$('#oswap').onclick=()=>openImport();
+}
+function addOther(i){const x=oth.courses[i];if(st.courses.some(c=>norm(c.name)===norm(x.name.zh))){toast(`「${x.name.zh}」已經在你的課表裡`);return null}
+ undo.push({t:'reset',before:clone(st),msg:`已復原：加入${x.name.zh}`});const cards=toCards(x,{});st.courses.push(...cards);save();renderCards();renderOther();
+ const conf=st.courses.filter(c=>timed(c)&&!cards.includes(c)&&cards.some(n=>timed(n)&&n.d===c.d&&n.s<=c.e&&c.s<=n.e));
+ toast(conf.length?`已加入「${x.name.zh}」，和「${conf[0].name}」衝堂`:`已加入「${x.name.zh}」，可按復原取消`);return cards[0]}
+const overMine=e=>{const a=$('#tt').getBoundingClientRect(),b=$('#tray').getBoundingClientRect();return [a,b].some(r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)};
+oboard.addEventListener('pointerdown',e=>{const card=e.target.closest('.ocard');if(!card||busy||anyOpen())return;const mouse=e.pointerType==='mouse';if(mouse&&e.button!==0)return;
+ odrag={id:e.pointerId,x:e.clientX,y:e.clientY,card,mode:mouse?'pend':'wait'};if(mouse)e.preventDefault();else odrag.t=setTimeout(()=>{if(odrag)odrag.mode='pend'},300)});
+function oStart(e){const c=odrag.card,r=c.getBoundingClientRect();odrag.ox=e.clientX-r.left;odrag.oy=e.clientY-r.top;odrag.rect=r;
+ const g=c.cloneNode(true);g.className='card ghost lift';g.style.cssText=`--c:${c.style.getPropertyValue('--c')};left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.append(g);odrag.g=g;odrag.mode='drag';c.style.opacity='.35'}
+addEventListener('pointermove',e=>{if(!odrag||e.pointerId!==odrag.id)return;const dist=Math.hypot(e.clientX-odrag.x,e.clientY-odrag.y);
+ if(odrag.mode==='wait'){if(dist>8){clearTimeout(odrag.t);odrag=null}return}
+ if(odrag.mode==='pend'&&dist>5)oStart(e);
+ if(odrag.mode==='drag'){odrag.g.style.left=e.clientX-odrag.ox+'px';odrag.g.style.top=e.clientY-odrag.oy+'px';$('#tt').classList.toggle('dropok',overMine(e))}});
+async function oEnd(e,cancel){const d=odrag;odrag=null;clearTimeout(d.t);$('#tt').classList.remove('dropok');
+ if(d.mode!=='drag'){if(!cancel&&d.mode==='pend'&&e.pointerType!=='mouse')addOther(+d.card.dataset.oi);return}
+ const g=d.g;busy=true;let target=null;
+ if(!cancel&&overMine(e)){const first=addOther(+d.card.dataset.oi);if(first){const el=cardEl(first.id);if(el){el.style.visibility='hidden';target=el}}}
+ const R=g.getBoundingClientRect(),T=target?target.getBoundingClientRect():d.card.isConnected?d.card.getBoundingClientRect():d.rect;
+ await g.animate([{left:R.left+'px',top:R.top+'px',width:R.width+'px',height:R.height+'px'},{left:T.left+'px',top:T.top+'px',width:T.width+'px',height:T.height+'px'}],{duration:300,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}).finished;
+ g.remove();if(target){target.style.visibility='';pop(target)}if(d.card.isConnected)d.card.style.opacity='';busy=false}
+addEventListener('pointerup',e=>{if(odrag&&e.pointerId===odrag.id)oEnd(e,false)});
+addEventListener('pointercancel',e=>{if(odrag&&e.pointerId===odrag.id)oEnd(e,true)});
+document.addEventListener('touchmove',e=>{if(odrag&&odrag.mode==='drag')e.preventDefault()},{passive:false});
+oboard.addEventListener('contextmenu',e=>{if(e.target.closest('.ocard'))e.preventDefault()});
+$('#iside').onclick=()=>{if(!iCourses.length){$('#ierr').textContent='這個班沒有課可以顯示';return}
+ oth={cls:icl.selectedOptions[0].textContent,term:`${iy.value}-${isem.value}`,courses:iCourses.slice()};ibg.hidden=true;renderOther();
+ toast('把右邊別班的課拖到你的課表就能加入');oboard.scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#fty').innerHTML=typeOpts('');
 renderCards();renderBin();
 if(!firstRun)$('#saved').textContent=`✓ 課表已存在這個瀏覽器，關掉再開也會在`;
